@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Summarize Webby JUnit XML without counting missing suites as passes."""
+
+from __future__ import annotations
+
+import sys
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+GROUPS = (
+    (
+        "Contracts (TypeScript)",
+        ROOT / "artifacts" / "test-results",
+        "*.xml",
+    ),
+    (
+        "Android core JVM",
+        ROOT / "sdk" / "android" / "webby-core" / "build" / "test-results" / "test",
+        "*.xml",
+    ),
+    (
+        "Android app JVM",
+        ROOT / "examples" / "native-android" / "app" / "build" / "test-results" / "testDebugUnitTest",
+        "*.xml",
+    ),
+    (
+        "Android instrumented",
+        ROOT
+        / "examples"
+        / "native-android"
+        / "app"
+        / "build"
+        / "outputs"
+        / "androidTest-results"
+        / "connected"
+        / "debug",
+        "*.xml",
+    ),
+)
+
+
+@dataclass
+class Totals:
+    tests: int = 0
+    failures: int = 0
+    errors: int = 0
+    skipped: int = 0
+    files: int = 0
+    newest: float = 0.0
+
+    @property
+    def passed(self) -> int:
+        return self.tests - self.failures - self.errors - self.skipped
+
+
+def collect(directory: Path, pattern: str) -> Totals:
+    totals = Totals()
+    if not directory.is_dir():
+        return totals
+
+    for path in sorted(directory.glob(pattern)):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError as error:
+            print(f"FAIL: cannot parse {path}: {error}", file=sys.stderr)
+            totals.errors += 1
+            totals.files += 1
+            continue
+
+        testcases = list(root.iter("testcase"))
+        totals.files += 1
+        totals.newest = max(totals.newest, path.stat().st_mtime)
+        for testcase in testcases:
+            totals.tests += 1
+            if testcase.find("failure") is not None:
+                totals.failures += 1
+            if testcase.find("error") is not None:
+                totals.errors += 1
+            if testcase.find("skipped") is not None:
+                totals.skipped += 1
+
+    return totals
+
+
+def main() -> int:
+    print("Webby test report")
+    print(f"Generated: {datetime.now(timezone.utc).isoformat(timespec='seconds')}")
+    print()
+    print(f"{'Suite':<24} {'Files':>5} {'Tests':>6} {'Pass':>6} {'Fail':>5} {'Error':>6} {'Skip':>5}  Result")
+    print("-" * 82)
+
+    failed = False
+    missing = []
+    for name, directory, pattern in GROUPS:
+        totals = collect(directory, pattern)
+        if totals.files == 0:
+            result = "UNVERIFIED"
+            missing.append(name)
+        elif totals.failures or totals.errors:
+            result = "FAIL"
+            failed = True
+        else:
+            result = "PASS"
+        stamp = ""
+        if totals.newest:
+            stamp = datetime.fromtimestamp(totals.newest).strftime("%Y-%m-%d %H:%M")
+        print(
+            f"{name:<24} {totals.files:>5} {totals.tests:>6} {totals.passed:>6} "
+            f"{totals.failures:>5} {totals.errors:>6} {totals.skipped:>5}  {result} {stamp}".rstrip()
+        )
+
+    print()
+    if missing:
+        print("UNVERIFIED: " + ", ".join(missing))
+        print("Run scripts/test-unit.sh and scripts/test-instrumented.sh to produce evidence.")
+
+    print("Physical-device UX/perf: UNVERIFIED unless separately recorded in docs/testing/test-report.md.")
+    print("Emulator results are functional evidence only, never physical frame-rate evidence.")
+
+    if failed:
+        print("RESULT: FAIL")
+        return 1
+    if missing:
+        print("RESULT: INCOMPLETE (reported suites passed, but evidence is missing)")
+        return 2
+    print("RESULT: PASS (automated functional suites)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
