@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="webby_bg">#070D1F</color>
+    <color name="webby_surface_raised">#14203D</color>
+    <color name="webby_surface_soft">#0A1327</color>
+    <color name="webby_accent">#8B84FF</color>
+    <color name="webby_accent_strong">#6E69FC</color>
+    <color name="webby_on_accent">#06132F</color>
+    <color name="webby_page">#F7F6FE</color>
+    <color name="webby_text">#F7F6FE</color>
+    <color name="webby_text_secondary">#BEC1D2</color>
+    <color name="webby_divider">#26314D</color>
+    <color name="webby_border">#3B455C</color>
+</resources>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Webby</string>
+    <string name="host_kicker">WEBBY · PHASE 0</string>
+    <string name="host_title">Webby</string>
+    <string name="logo_content_description">Webby</string>
+    <string name="host_subtitle">The host app becomes a snapshot gadget while a link opens above it.</string>
+    <string name="host_policy">Fixed local test policy · example.com allowed</string>
+    <string name="state_idle">State: idle</string>
+    <string name="state_format">State: %1$s</string>
+    <string name="link_allowed_title">Open example.com</string>
+    <string name="link_allowed_subtitle">Allowed in-app destination</string>
+    <string name="link_article_title">Open a second allowed site</string>
+    <string name="link_article_subtitle">example.org · allowed host</string>
+    <string name="link_blocked_title">Open a blocked link</string>
+    <string name="link_blocked_subtitle">blocked.webby.test · must never load</string>
+    <string name="link_external_title">Send an external link</string>
+    <string name="link_external_subtitle">mailto: · validated OS handoff only</string>
+    <string name="link_invalid_title">Try an invalid URL</string>
+    <string name="link_invalid_subtitle">not-a-url · should fail closed</string>
+    <string name="host_footer">Phase 0 validates the interaction, not the final SDK rules engine.</string>
+    <string name="host_row_chevron" translatable="false">›</string>
+
+    <string name="browser_back">Back</string>
+    <string name="browser_minimize">Make browser compact</string>
+    <string name="browser_close">Close Webby</string>
+    <string name="browser_url_description">Secure address: %1$s</string>
+    <string name="browser_domain_fallback">example.com</string>
+    <string name="browser_error_title">Couldn\'t load this page</string>
+    <string name="browser_error_message">The page is unavailable. Check the connection and try again.</string>
+    <string name="browser_offline_title">Couldn\'t reach this page</string>
+    <string name="browser_offline_message">Check your connection and try again.</string>
+    <string name="browser_ssl_title">Secure connection failed</string>
+    <string name="browser_ssl_message">Webby closed the connection because the page\'s certificate could not be verified.</string>
+    <string name="browser_retry">Retry</string>
+    <string name="browser_close_button">Close</string>
+
+    <string name="blocked_title">This link isn\'t available in this app.</string>
+    <string name="blocked_message">Webby blocked this destination before it loaded. Native policy now uses the shared fixture-tested rules engine.</string>
+    <string name="blocked_go_back">Go back</string>
+    <string name="ask_title">Open this link outside Webby?</string>
+    <string name="ask_message">%1$s isn\'t allowlisted for the in-app browser.</string>
+    <string name="ask_open">Open outside</string>
+    <string name="ask_cancel">Cancel</string>
+
+    <string name="gadget_description_format">Host app at the %1$s corner. Tap to restore the app. Drag to move it.</string>
+    <string name="gadget_corner_bottom">bottom</string>
+    <string name="gadget_corner_top">top</string>
+    <string name="gadget_action_move">Move app to other corner</string>
+
+    <string name="compact_expand">Expand Webby</string>
+    <string name="compact_close">Close Webby</string>
+    <string name="compact_compact_label">Compact browser</string>
+    <string name="compact_domain">example.com</string>
+
+    <string name="external_unavailable">No app handled that link.</string>
+    <string name="external_handoff">Link handed to the system.</string>
+    <string name="host_restore_format">Host restored: row %1$d, offset %2$d px</string>
+    <string name="host_session_format">Last session: %1$s</string>
+</resources>

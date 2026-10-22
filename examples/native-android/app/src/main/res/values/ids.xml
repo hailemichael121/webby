@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="webby_action_move_corner" type="id" />
+    <item name="webby_gadget" type="id" />
+</resources>
