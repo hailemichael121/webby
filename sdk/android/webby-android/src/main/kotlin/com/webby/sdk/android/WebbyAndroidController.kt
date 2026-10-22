@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.view.View
+import android.view.MotionEvent
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
@@ -20,6 +21,7 @@ import com.webby.sdk.SystemWebbyClock
 import com.webby.sdk.WebbyCloseReason
 import com.webby.sdk.WebbySessionResult
 import java.util.UUID
+import kotlin.math.roundToInt
 
 /**
  * Reusable Android browser-surface owner.
@@ -148,7 +150,8 @@ class WebbyAndroidController(
         check(state == WebbyAndroidSessionState.EXPANDED) {
             "Webby minimize is only valid from expanded; current state=$state"
         }
-        webView?.visibility = View.INVISIBLE
+        webView?.visibility = View.VISIBLE
+        applyCompactLayout()
         if (activeTimerConfig.pauseWhenMinimized) timer?.setRunning(false)
         transition(WebbyAndroidSessionState.COMPACT)
     }
@@ -159,6 +162,7 @@ class WebbyAndroidController(
             "Webby expand is only valid from compact; current state=$state"
         }
         webView?.visibility = View.VISIBLE
+        applyExpandedLayout()
         if (activeTimerConfig.pauseWhenMinimized) timer?.setRunning(true)
         transition(WebbyAndroidSessionState.EXPANDED)
     }
@@ -167,6 +171,7 @@ class WebbyAndroidController(
     fun setGadgetPosition(next: GadgetCorner) {
         corner = next
         host.onGadgetPositionChanged(next)
+        if (state == WebbyAndroidSessionState.COMPACT) applyCompactLayout()
         publish()
     }
 
@@ -271,6 +276,26 @@ class WebbyAndroidController(
             },
         )
         webView = browser
+        browser.setOnTouchListener { view, event ->
+            if (state != WebbyAndroidSessionState.COMPACT) return@setOnTouchListener false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    view.tag = floatArrayOf(event.rawX - view.translationX, event.rawY - view.translationY)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val origin = view.tag as? FloatArray ?: return@setOnTouchListener true
+                    view.translationX = event.rawX - origin[0]
+                    view.translationY = event.rawY - origin[1]
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    snapCompactCorner()
+                    true
+                }
+                else -> false
+            }
+        }
         host.root.addView(
             browser,
             android.view.ViewGroup.LayoutParams(
@@ -279,6 +304,43 @@ class WebbyAndroidController(
             ),
         )
     }
+
+    private fun applyExpandedLayout() {
+        val browser = webView ?: return
+        browser.layoutParams = android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+        browser.translationX = 0f
+        browser.translationY = 0f
+        browser.requestLayout()
+    }
+
+    private fun applyCompactLayout() {
+        val browser = webView ?: return
+        val width = dp(COMPACT_WIDTH_DP)
+        val height = dp(COMPACT_HEIGHT_DP)
+        browser.layoutParams = android.view.ViewGroup.LayoutParams(width, height)
+        browser.post { snapCompactCorner() }
+        browser.requestLayout()
+    }
+
+    private fun snapCompactCorner() {
+        val browser = webView ?: return
+        val root = host.root
+        val maxX = (root.width - browser.width).coerceAtLeast(0)
+        val maxY = (root.height - browser.height).coerceAtLeast(0)
+        val useTop = browser.translationY < root.height / 2f
+        val useRight = browser.translationX >= root.width / 2f
+        corner = if (useTop && useRight) GadgetCorner.TOP_RIGHT else GadgetCorner.BOTTOM_RIGHT
+        browser.translationX = maxX.toFloat()
+        browser.translationY = if (useTop) 0f else maxY.toFloat()
+        host.onGadgetPositionChanged(corner)
+        publish()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * context.resources.displayMetrics.density).roundToInt()
 
     private fun transition(next: WebbyAndroidSessionState) {
         if (state == next) return
@@ -292,5 +354,7 @@ class WebbyAndroidController(
 
     private companion object {
         const val TIMER_TICK_MILLIS = 250L
+        const val COMPACT_WIDTH_DP = 160
+        const val COMPACT_HEIGHT_DP = 96
     }
 }

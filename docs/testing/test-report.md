@@ -33,6 +33,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Host snapshot cleanup | PASS (build) | Snapshot handles are released in `finally` even when host restoration throws; Android SDK tests/build pass |
 | Android renderer-crash handling | PASS (build) | WebView renderer termination routes through the explicit error/result path; Android SDK unit/build checks pass |
 | Adapter package discovery metadata | PASS (typecheck/build) | React Native and Capacitor packages declare their Android native source directories; adapter builds remain green |
+| Compact browser surface and corner snap | PASS (build); UX UNVERIFIED | Android controller now keeps a visible 160×96dp compact WebView, supports drag, and snaps to supported corners; screenshot/performance validation remains required |
 | React Native event payload forwarding | PASS | Native lifecycle payloads are recursively converted to React Native maps; Android bridge/app build and React Native example tests/typecheck pass |
 | Per-session timer overrides | PASS (build) | Android `open()` applies `requiredSeconds` and `pauseWhenMinimized` overrides through the shared bridge; runtime unit suite and React Native/Capacitor Android builds pass |
 | WebView popup and permission boundary | PASS (build) | Explicit chrome policy rejects popup windows, runtime permissions, and geolocation prompts; Android SDK unit/build checks pass; hostile-page instrumentation remains unverified |
