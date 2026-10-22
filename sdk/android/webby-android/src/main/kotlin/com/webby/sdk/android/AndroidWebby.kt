@@ -46,6 +46,7 @@ class AndroidWebby(
 ) : Webby {
     private val eventBus = WebbyEventBus(clock)
     private val authListeners = mutableListOf<(WebbyAuthReturnEvent) -> Unit>()
+    private val completedSessions = mutableSetOf<String>()
     private val lock = Any()
     private val controller = WebbyAndroidController(
         context = context.applicationContext,
@@ -232,6 +233,9 @@ class AndroidWebby(
                 ),
             )
             if (snapshot.completed) {
+                synchronized(lock) {
+                    if (!completedSessions.add(sessionId)) return
+                }
                 val result = WebbySessionResult(
                     sessionId = sessionId,
                     url = controller.snapshot().url.orEmpty(),
@@ -251,6 +255,7 @@ class AndroidWebby(
                 pendingOpen?.resume(result)
                 pendingOpen = null
                 pendingSessionId = null
+                completedSessions.remove(result.sessionId)
             }
         }
     }
