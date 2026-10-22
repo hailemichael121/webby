@@ -98,7 +98,10 @@ public final class WebbyPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        if (bridge != null) bridge.detachEvents();
+        if (bridge != null) {
+            androidWebby().onHostDestroy();
+            bridge.detachEvents();
+        }
     }
 
     private AndroidWebby androidWebby() {

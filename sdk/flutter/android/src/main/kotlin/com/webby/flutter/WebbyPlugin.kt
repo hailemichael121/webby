@@ -89,6 +89,7 @@ class WebbyPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
 
     private fun detachActivity() {
+        webby?.onHostDestroy()
         bridge?.detachEvents()
         bridge = null
         webby = null

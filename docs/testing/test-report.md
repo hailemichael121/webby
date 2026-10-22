@@ -27,6 +27,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Android main-frame error state | PASS (build) | Main-frame and SSL failures now stop timing and transition the controller to explicit `ERROR`; Android unit/build checks pass |
 | Android navigation event emission | PASS (build) | Completed main-frame navigations emit typed `WebbyNavigatedEvent` payloads to framework bridges; Android runtime/build checks pass |
 | Deterministic Android error result | PASS (build) | Main-frame/SSL failures resolve the pending session with `WebbyCloseReason.ERROR` after emitting the error event |
+| Adapter teardown cleanup | PASS (build) | React Native, Flutter, and Capacitor host destruction synchronously tears down the Android WebView before detaching bridge references |
 | React Native event payload forwarding | PASS | Native lifecycle payloads are recursively converted to React Native maps; Android bridge/app build and React Native example tests/typecheck pass |
 | Per-session timer overrides | PASS (build) | Android `open()` applies `requiredSeconds` and `pauseWhenMinimized` overrides through the shared bridge; runtime unit suite and React Native/Capacitor Android builds pass |
 | WebView popup and permission boundary | PASS (build) | Explicit chrome policy rejects popup windows, runtime permissions, and geolocation prompts; Android SDK unit/build checks pass; hostile-page instrumentation remains unverified |

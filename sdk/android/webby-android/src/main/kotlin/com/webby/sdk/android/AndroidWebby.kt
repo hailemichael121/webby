@@ -163,6 +163,9 @@ class AndroidWebby(
     /** Forwards the host activity leaving the foreground to the WebView. */
     fun onHostPause() = controller.onPause()
 
+    /** Synchronously tears down the browser when the host is permanently destroyed. */
+    fun onHostDestroy() = controller.close()
+
     override fun <E : WebbyEvent> on(
         eventClass: KClass<E>,
         listener: (E) -> Unit,

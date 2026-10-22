@@ -77,7 +77,10 @@ public final class WebbyReactNativeModule extends ReactContextBaseJavaModule imp
 
     @Override public void onHostResume() { androidWebby.onHostResume(); }
     @Override public void onHostPause() { androidWebby.onHostPause(); }
-    @Override public void onHostDestroy() { bridge.detachEvents(); }
+    @Override public void onHostDestroy() {
+        androidWebby.onHostDestroy();
+        bridge.detachEvents();
+    }
 
     private void dispatch(String method, ReadableMap readable, Promise promise) {
         Map<String, Object> args = new HashMap<>();
