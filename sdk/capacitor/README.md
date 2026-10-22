@@ -2,6 +2,8 @@
 
 **Status:** Android bridge and native plugin registration implemented and builds with the Capacitor example; runtime adapter/E2E coverage remains.
 
+The package declares its Android source directory for Capacitor plugin discovery.
+
 Thin TypeScript plugin and native bridge over the Android and iOS cores.
 
 - Forward calls and events only.

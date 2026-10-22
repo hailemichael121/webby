@@ -2,6 +2,8 @@
 
 **Status:** Android bridge and native registration implemented and builds with the React Native example; runtime adapter/E2E coverage remains.
 
+The package declares its Android source directory for React Native autolinking.
+
 Thin TypeScript API and native module over the Android and iOS cores.
 
 - Forward calls and events only.
