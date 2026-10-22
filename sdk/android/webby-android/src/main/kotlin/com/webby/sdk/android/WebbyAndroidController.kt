@@ -239,7 +239,13 @@ class WebbyAndroidController(
             policy = policy,
             handoff = callbacks::onNavigationHandoff,
             blocked = callbacks::onNavigationBlocked,
-            pageError = callbacks::onPageError,
+            pageError = { url, ssl ->
+                if (state != WebbyAndroidSessionState.IDLE && state != WebbyAndroidSessionState.CLOSING) {
+                    timer?.stop()
+                    transition(WebbyAndroidSessionState.ERROR)
+                }
+                callbacks.onPageError(url, ssl)
+            },
             pageStarted = { url ->
                 currentUrl = url
                 if (state == WebbyAndroidSessionState.LOADING) publish()
