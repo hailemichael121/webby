@@ -31,6 +31,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Capacitor listener cancellation | PASS (typecheck) | Unsubscribe now removes a listener that resolves after cancellation; workspace TypeScript checks pass |
 | Flutter adapter contract tests | PASS 2 / 2 | `sdk/flutter/flutter test`; deterministic result decoding and explicit unsupported-platform behavior |
 | React Native adapter contract tests | PASS 2 / 2 | Unsupported-platform guards and event unsubscribe surface pass in the example Jest suite |
+| React Native open-option forwarding | PASS (build/test) | Native module now forwards the optional `open()` map into the shared Android bridge; React Native tests/typecheck and Android build pass |
 | Android lint | PASS 0 errors | Gradle `:app:lintDebug`; non-blocking warnings remain |
 | Local Kotlin config validation | PASS | 13 runtime tests cover valid, partial, malformed, unknown-key, host-pattern, range, enum, duplicate, and fail-closed fallback cases |
 | Kotlin timer/events/results | PASS | 22 runtime tests cover pause/resume, exactly-once completion, listener isolation, close reasons, and handoff invariants |

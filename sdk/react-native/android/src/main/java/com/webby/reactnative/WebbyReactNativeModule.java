@@ -62,6 +62,7 @@ public final class WebbyReactNativeModule extends ReactContextBaseJavaModule imp
     @ReactMethod public void open(String url, ReadableMap options, Promise promise) {
         WritableMap args = Arguments.createMap();
         args.putString("url", url);
+        if (options != null) args.putMap("options", options);
         dispatch("open", args, promise);
     }
     @ReactMethod public void close(Promise promise) { dispatch("close", null, promise); }
