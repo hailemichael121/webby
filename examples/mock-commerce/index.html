@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Fable & Field is a mock commerce host used to exercise Webby link policy and handoff demos."
+    />
+    <meta name="theme-color" content="#f4ede3" />
+    <title>Fable &amp; Field — Webby mock commerce host</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#shop">Skip to the shop</a>
+
+    <div class="demo-ribbon">
+      <span class="demo-ribbon__dot" aria-hidden="true"></span>
+      Mock host app · link decisions come from <code>@webby/rules-engine</code>
+    </div>
+
+    <header class="topbar">
+      <a class="wordmark" href="#top" aria-label="Fable and Field home">
+        <span class="wordmark__seal" aria-hidden="true">F&amp;F</span>
+        <span>Fable &amp; Field</span>
+      </a>
+      <nav class="topbar__nav" aria-label="Store">
+        <a href="#shop">Shop</a>
+        <a href="#routing">Live routing</a>
+        <button class="text-button" id="account-button" type="button">Account</button>
+      </nav>
+      <button class="bag-button" id="bag-button" type="button" aria-describedby="bag-count">
+        Bag
+        <span class="bag-button__count" id="bag-count" aria-live="polite">0</span>
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="eyebrow">Small goods for slow days</p>
+          <h1 id="hero-title">Keep the useful things close.</h1>
+          <p class="hero__lede">
+            Paper, stoneware, and canvas made in short runs. Browse the shop,
+            then watch Webby keep checkout in-app while handing account access
+            to the system.
+          </p>
+          <div class="hero__actions">
+            <a class="primary-button" href="#shop">Explore the shop</a>
+            <a class="quiet-link" href="#routing">See the routing demo <span aria-hidden="true">↘</span></a>
+          </div>
+          <dl class="hero__facts">
+            <div>
+              <dt>Host app</dt>
+              <dd>Mock storefront</dd>
+            </div>
+            <div>
+              <dt>Policy source</dt>
+              <dd>Shared package</dd>
+            </div>
+            <div>
+              <dt>Handoff</dt>
+              <dd>System auth</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero__still" aria-hidden="true">
+          <div class="still__sun"></div>
+          <div class="still__shelf">
+            <div class="still__notebook">
+              <span>FIELD</span>
+              <span>NOTES</span>
+            </div>
+            <div class="still__mug">
+              <span class="still__mug-handle"></span>
+            </div>
+            <div class="still__tote">
+              <span class="still__tote-handle"></span>
+              <span class="still__tote-label">F&amp;F</span>
+            </div>
+          </div>
+          <div class="still__caption">
+            <span>01</span>
+            <span>The everyday shelf</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="shop" id="shop" aria-labelledby="shop-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The shelf</p>
+            <h2 id="shop-title">Three good objects.</h2>
+          </div>
+          <p>
+            Each product opens a local in-app page. Checkout follows the same
+            allowlisted path; the account link does not.
+          </p>
+        </div>
+        <div class="product-grid" id="product-grid"></div>
+      </section>
+
+      <section class="routing" id="routing" aria-labelledby="routing-title">
+        <div class="routing__copy">
+          <p class="eyebrow">Live policy demo</p>
+          <h2 id="routing-title">The host app chooses what stays inside.</h2>
+          <p>
+            These buttons call the real TypeScript policy package. Checkout is
+            allowed in-app. Google account access is forced into a system
+            handoff. Unknown destinations fail closed.
+          </p>
+          <ul class="policy-list" aria-label="Demo policy">
+            <li><code>example.com</code><span class="pill pill--allow">In-app</span></li>
+            <li><code>accounts.google.com</code><span class="pill pill--auth">System auth</span></li>
+            <li><code>track.unknown.test</code><span class="pill pill--block">Blocked</span></li>
+            <li><code>mailto:</code><span class="pill pill--external">External</span></li>
+          </ul>
+        </div>
+
+        <div class="routing__lab">
+          <div class="lab-card">
+            <div class="lab-card__top">
+              <span class="lab-card__label">Try a route</span>
+              <span class="status-dot"><span></span>Policy live</span>
+            </div>
+            <div class="lab-actions">
+              <button type="button" data-route="checkout">
+                <span>Secure checkout</span>
+                <small>example.com/checkout</small>
+              </button>
+              <button type="button" data-route="account">
+                <span>Account sign-in</span>
+                <small>accounts.google.com</small>
+              </button>
+              <button type="button" data-route="track">
+                <span>Track order</span>
+                <small>track.unknown.test</small>
+              </button>
+              <button type="button" data-route="email">
+                <span>Email the studio</span>
+                <small>mailto:hello@example.com</small>
+              </button>
+            </div>
+            <div class="lab-result" id="lab-result" aria-live="polite">
+              <span class="lab-result__icon" aria-hidden="true">◎</span>
+              <span>Waiting for a link. Nothing loads until a decision is made.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="note" aria-label="About this mock">
+        <span class="note__number">NOTE / 01</span>
+        <p>
+          This is a mock storefront for Webby integration tests. It uses the
+          shared rules engine for real URL decisions and a local demo surface
+          for the floating browser. The native SDK, cloud config, and signing
+          are separate, unfinished phases.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Fable &amp; Field</span>
+      <span>Mock commerce host · Webby demo</span>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <div class="webby-shell" id="webby-shell" hidden>
+      <section
+        class="webby-browser"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="webby-title"
+      >
+        <header class="webby-toolbar">
+          <button class="icon-button" id="webby-back" type="button" aria-label="Back" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
+          </button>
+          <div class="webby-address">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg>
+            <span id="webby-domain">example.com</span>
+          </div>
+          <span class="webby-demo-badge">Webby demo</span>
+          <button class="icon-button" id="webby-close" type="button" aria-label="Close browser">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+        <div class="webby-page" id="webby-page"></div>
+      </section>
+      <div class="webby-gadget" aria-hidden="true">
+        <span class="webby-gadget__snap">F&amp;F</span>
+        <span class="webby-gadget__text">Fable &amp; Field<small>Tap the close control to restore</small></span>
+        <span class="webby-gadget__grip"></span>
+      </div>
+    </div>
+
+    <div class="auth-sheet" id="auth-sheet" hidden>
+      <div class="auth-sheet__card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <span class="auth-sheet__label">System authentication preview</span>
+        <div class="google-mark" aria-hidden="true">G</div>
+        <h2 id="auth-title">Continue with Google</h2>
+        <p>
+          Webby handed this URL to the operating system instead of loading it
+          in the embedded browser. The host app performs the token exchange.
+        </p>
+        <div class="auth-sheet__guardrail">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>No credentials or tokens pass through Webby.</span>
+        </div>
+        <button class="primary-button primary-button--wide" id="auth-close" type="button">
+          Back to the store
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

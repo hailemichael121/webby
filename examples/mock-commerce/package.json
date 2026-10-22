@@ -1,0 +1,22 @@
+{
+  "name": "@webby/mock-commerce",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mock commerce host for exercising Webby link policy and handoff behavior.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@webby/public-types": "workspace:*",
+    "@webby/rules-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vite": "^7.1.0"
+  }
+}

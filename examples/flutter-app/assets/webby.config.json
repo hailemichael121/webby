@@ -1,0 +1,10 @@
+{
+  "appName": "Fable & Field",
+  "framework": "Flutter",
+  "storeAsset": "assets/store.html",
+  "allowedHosts": ["example.com"],
+  "authHosts": ["accounts.google.com"],
+  "externalSchemes": ["mailto", "tel"],
+  "blockedSchemes": ["intent", "file", "javascript", "data"],
+  "policyLabel": "Strict allowlist"
+}

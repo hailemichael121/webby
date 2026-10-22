@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Webby mark</title>
+  <g transform="translate(54 77.5)">
+  <defs>
+    <clipPath id="windowClip"><path d="M64 0 H298 C333.3 0 362 28.7 362 64 V282 C362 317.3 333.3 346 298 346 H74 C33.1 346 0 312.9 0 272 V64 C0 28.7 28.7 0 64 0 Z"/></clipPath>
+  </defs>
+  <path fill="#06132F" d="M64 0 H298 C333.3 0 362 28.7 362 64 V282 C362 317.3 333.3 346 298 346 H74 C33.1 346 0 312.9 0 272 V64 C0 28.7 28.7 0 64 0 Z"/>
+  <path fill="#F7F6FE" d="M90 80 H265 C289 80 309 100 309 124 V161 C309 195 288 223 255 233 C230 241 211 257 201 281 C191 307 165 324 135 324 H90 C65 324 45 304 45 279 V124 C45 99 65 80 90 80 Z"/>
+  <g clip-path="url(#windowClip)">
+    <g transform="rotate(14.62 314.1 263.3)">
+      <rect x="240.4" y="156.4" width="147.5" height="213.8" rx="44"
+            fill="none" stroke="#06132F" stroke-width="18"/>
+    </g>
+  </g>
+  <path fill="#9F9CFA" d="M89 114 H219 A17 17 0 0 1 219 148 H89 A17 17 0 0 1 89 114 Z"/>
+  <path fill="#C8C6FB" d="M81.5 168 H188.5 A9.5 9.5 0 0 1 188.5 187 H81.5 A9.5 9.5 0 0 1 81.5 168 Z"/>
+  <path fill="#C8C6FB" d="M81 203 H152 A9 9 0 0 1 152 221 H81 A9 9 0 0 1 81 203 Z"/>
+  <g transform="rotate(14.62 314.1 263.3)">
+    <path fill="#6E69FC" d="M284.4 156.4 H343.9 A44 44 0 0 1 387.9 200.4 V326.2 A44 44 0 0 1 343.9 370.2 H284.4 A44 44 0 0 1 240.4 326.2 V200.4 A44 44 0 0 1 284.4 156.4 Z"/>
+    <circle cx="345.0688" cy="205.7188" r="15" fill="#FFFFFF"/>
+  </g>
+  <g fill="#6E69FC">
+    <circle cx="66.7" cy="47.7" r="12.8"/>
+    <circle cx="106.7" cy="47.7" r="12.8"/>
+    <circle cx="146.6" cy="47.7" r="12.8"/>
+  </g>
+  </g>
+</svg>

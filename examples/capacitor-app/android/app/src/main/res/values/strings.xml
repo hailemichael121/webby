@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fable &amp; Field</string>
+    <string name="title_activity_main">Fable &amp; Field</string>
+    <string name="package_name">com.webby.mockcommerce</string>
+    <string name="custom_url_scheme">com.webby.mockcommerce</string>
+</resources>
