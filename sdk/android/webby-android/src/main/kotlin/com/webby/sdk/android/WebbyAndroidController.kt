@@ -15,6 +15,7 @@ import com.webby.core.WebbyAction
 import com.webby.sdk.config.GadgetCorner
 import com.webby.sdk.config.TimerConfig
 import com.webby.sdk.SessionTimer
+import com.webby.sdk.WebbyClock
 import com.webby.sdk.SystemWebbyClock
 import com.webby.sdk.WebbyCloseReason
 import com.webby.sdk.WebbySessionResult
@@ -32,6 +33,7 @@ class WebbyAndroidController(
     private val host: WebbyAndroidHost,
     private var policy: PolicyEngine,
     private var timerConfig: TimerConfig = TimerConfig(),
+    private val clock: WebbyClock = SystemWebbyClock,
     private val callbacks: Callbacks = Callbacks.NONE,
 ) {
     interface Callbacks {
@@ -116,7 +118,7 @@ class WebbyAndroidController(
                 currentUrl = url
                 sessionId = requestedSessionId
                 activeTimerConfig = sessionTimerConfig ?: timerConfig
-                timer = SessionTimer(activeTimerConfig.requiredSeconds, SystemWebbyClock)
+                timer = SessionTimer(activeTimerConfig.requiredSeconds, clock)
                 timerCompleted = false
                 hostSnapshot = host.captureHostSnapshot()
                 attachWebView()
@@ -184,7 +186,7 @@ class WebbyAndroidController(
             browser.destroy()
         }
         val result = sessionId?.let { id ->
-            val currentTimer = timer ?: SessionTimer(0, SystemWebbyClock)
+            val currentTimer = timer ?: SessionTimer(0, clock)
             WebbySessionResult.closed(
                 sessionId = id,
                 url = currentUrl.orEmpty(),

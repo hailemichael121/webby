@@ -30,7 +30,7 @@ data class WebbyInitOptions(
 
 /**
  * Public SDK contract. The Android presentation implementation lands with the
- * platform UI module; this interface is not yet wired into the demo app.
+ * platform UI module; the Android SDK implements this contract.
  */
 interface Webby {
     suspend fun init(options: WebbyInitOptions)

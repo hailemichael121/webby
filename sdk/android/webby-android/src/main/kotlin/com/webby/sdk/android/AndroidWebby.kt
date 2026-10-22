@@ -53,6 +53,7 @@ class AndroidWebby(
         host = host,
         policy = com.webby.core.PolicyEngine(config.toPolicyConfig()),
         timerConfig = config.timer,
+        clock = clock,
         callbacks = ControllerCallbacks(),
     )
 
