@@ -75,6 +75,7 @@ class AndroidWebbyBridge(
                             environment = WebbyEnvironment.fromWire(
                                 arguments["environment"] as? String ?: "production",
                             ) ?: WebbyEnvironment.PRODUCTION,
+                            configJson = configJson,
                         ),
                     )
                     callbacks.success(null)

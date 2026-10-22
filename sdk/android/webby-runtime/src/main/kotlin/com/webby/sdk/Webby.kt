@@ -24,6 +24,8 @@ data class WebbyOpenOptions(
 data class WebbyInitOptions(
     val appKey: String,
     val environment: WebbyEnvironment = WebbyEnvironment.PRODUCTION,
+    /** Optional cached schemaVersion 1 JSON; invalid input must fail closed. */
+    val configJson: String? = null,
 )
 
 /**

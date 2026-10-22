@@ -22,6 +22,7 @@ import com.webby.sdk.WebbySessionResult
 import com.webby.sdk.WebbyTickEvent
 import com.webby.sdk.WebbyUnsubscribe
 import com.webby.sdk.config.GadgetCorner
+import com.webby.sdk.config.ConfigLoader
 import com.webby.sdk.config.WebbyConfig
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
@@ -60,6 +61,9 @@ class AndroidWebby(
 
     override suspend fun init(options: WebbyInitOptions) {
         require(options.appKey.isNotBlank()) { "appKey must not be blank" }
+        options.configJson?.let { json ->
+            configure(ConfigLoader.parseConfigOrFallback(json).config)
+        }
         synchronized(lock) {
             initialized = true
         }
