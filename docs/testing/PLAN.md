@@ -1,0 +1,231 @@
+# Webby Test Plan
+
+**Status:** Living plan. Section 0 standard is active; the harness is being built incrementally.
+**Last updated:** 2026-10-22
+**Authority:** `AGENTS.md` "Testing standard", `docs/SPEC.md` §18, and this plan.
+
+## 1. Purpose
+
+Prove that the browser, gadget, state machine, timer, rules engine, lifecycle, memory behavior, and accessibility are correct, smooth, and hard to break. A failing test that reveals a real bug is a successful result. Tests are never weakened, deleted, or loosened to make a build pass.
+
+Every result is one of:
+
+- `PASS` — executed in the named environment and met the assertion.
+- `FAIL` — executed and did not meet the assertion; linked to a bug.
+- `SKIPPED` — not executed here; the reason and command to run it later are recorded.
+- `UNVERIFIED` — no trustworthy evidence exists yet; state exactly what is needed.
+
+`SKIPPED` and `UNVERIFIED` are never counted as passes. Emulator frame timings are not physical-device evidence.
+
+## 2. Phase map
+
+| Phase | Required test gate | Current state |
+|---|---|---|
+| 0 Android | Functional emulator validation, state logs, Phase 0 report, physical frame rate explicitly UNVERIFIED | Functionally verified; JVM and instrumented suites exist; physical evidence still UNVERIFIED |
+| 0 iOS | Same functional, snapshot, lifecycle, and performance evidence on iOS | UNVERIFIED — requires macOS/Xcode |
+| 1A Contracts | Fixture parity, URL parser fuzz/property tests, mandatory auth-policy invariants, schema/config validation | TypeScript and Kotlin fixture parity PASS; Kotlin config validation not implemented |
+| 1B Android MVP | Unit, instrumented E2E, animation/UX, memory, stress, accessibility, lifecycle, security | In progress; policy core integrated, public SDK/config/UI/timer incomplete |
+| 1C Gallery | Visual regression and accessibility coverage for every state | Not started |
+| 1D Demo store | Adapter contracts, local test sites, redirect/auth/network chaos | Mock store and framework host shells exist; adapter/chaos coverage not implemented |
+| 2 Cloud/dashboard | API contracts, signatures, rollback, precedence, offline fallback, dashboard E2E | Not started |
+| 3 iOS core | Shared fixtures, XCTest/XCUITest, physical-device animation, memory, lifecycle | Planned |
+| 4 Adapters | Contract, integration, lifecycle, and performance tests per adapter | Host demo shells only; production adapters not started |
+| 5 Analytics/verification | Privacy invariants, consent, dedupe, ingestion load, verification failures | Planned |
+| 6 Docs/release | Docs examples, install smoke tests, CI matrix, release regression | Planned |
+
+## 3. Harness foundations
+
+### 3.1 Debug-only test hooks
+
+`TODO(webby)` Define a `TestHooks` interface in a debug source set, compiled out of release builds. It must expose:
+
+- current state and immutable transition history;
+- timestamped in-memory event log with session ID;
+- injectable monotonic clock and scheduler;
+- controlled failure injection for navigation failure, SSL error, offline state, and renderer crash;
+- a network-condition simulator for offline, slow, and flapping conditions;
+- a keyframe controller for animation assertions.
+
+Release builds must not expose test hooks, fake clocks, forced errors, or the in-memory event log.
+
+### 3.2 Time
+
+- No `Thread.sleep` or fixed production delays in tests.
+- Timer and animation tests use a fake clock and explicit advancement.
+- UI tests use idling resources and wait on state/event conditions.
+- Completion, pause, background, screen-off, loading, offline, and error accounting are tested at boundary times.
+
+### 3.3 Local test content
+
+`TODO(webby)` Reuse `apps/docs/test-sites/`, plus a local server or MockWebServer for JVM tests. Required pages:
+
+- allowed page, blocked page, slow page, huge page;
+- redirect chain, redirect loop, popup, download, cookie;
+- JavaScript-heavy page, long article;
+- sign-in redirect, blocked redirect target, cleartext target, certificate-error target;
+- hostile pages: repeated popups, custom schemes, bridge attempts, infinite loops.
+
+### 3.4 Scripts
+
+Required scripts, all printing a clear summary and exiting non-zero on failure:
+
+- `scripts/test-unit.sh`
+- `scripts/test-instrumented.sh`
+- `scripts/test-ux-perf.sh` (physical device; emulator runs produce UNVERIFIED results)
+- `scripts/test-stress.sh`
+- `scripts/test-report`
+- `scripts/test-all.sh`
+
+The scripts exist. `test-all.sh` remains the intended phase-gate command; its full matrix has not been rerun on a physical device.
+
+## 4. Unit suites
+
+### 4.1 Rules and URL security
+
+- All shared fixtures from `packages/test-fixtures` (TypeScript and Kotlin parity pass; Swift parity is `UNVERIFIED`).
+- Property/fuzz tests: random hostnames, userinfo, punycode, trailing dots, ports, odd schemes, 10,000-character URLs, null bytes, and Unicode lookalikes.
+- Invariants: `example.com.attacker.invalid` never matches `example.com`; mandatory auth policy cannot be overridden; unsafe schemes fail closed.
+- Phase 0 has router, fuzz, state-machine, and debug-hook JVM tests; see `docs/testing/test-report.md` for current counts.
+
+### 4.2 State machine
+
+- Table-driven legal and illegal transitions; illegal transitions are rejected without crashing.
+- Exactly one state at a time; `Closing` always reaches `Idle`; no event after closing completes except `onClosed`.
+- Phase 0 currently has five state tests covering the normal lifecycle, errors, close idempotence, illegal transitions, and drag transitions.
+- Add randomized transition fuzzing with replayable seeds in Phase 1B.
+
+### 4.3 Timer engine
+
+`TODO(webby)` Build with the Phase 1B timer. Test with the fake clock:
+
+- counts only in qualifying states; pauses on minimize, background, screen lock, loading, offline, and error;
+- resumes once and correctly; completion fires exactly once;
+- `secondsSpent` never exceeds wall time; no long-run drift;
+- results never include page content;
+- external/system-auth handoff returns `completed=false`, zero seconds, and no timer.
+
+### 4.4 Config and result contracts
+
+`TODO(webby)` Add in Phase 1A/1B:
+
+- schema validation; unknown security-sensitive values rejected; invalid config falls back safely;
+- precedence and effective-value source reporting;
+- `onAuthReturn(callbackUrl)` delivers only the callback URL; tokens never enter the SDK;
+- event dedupe/idempotency and close idempotency.
+
+## 5. Instrumented and E2E suites
+
+Use Espresso and UI Automator, plus Compose testing if Compose is introduced. Run functional scenarios with system animations off.
+
+### 5.1 Navigation and security
+
+- Allowed, blocked, strict-allowlist refusal, sign-in handoff, `tel`/`mailto`/`sms`/`intent` policy, redirect chain ending blocked/auth, popup, download, denied permissions, cleartext, certificate error, offline.
+- Assert that restricted auth never loads in the WebView and no security policy can be weakened by config.
+
+### 5.2 Gadget and host lifecycle
+
+- Drag, inertia, snap to each supported corner, tap-to-expand, minimize, expand, toolbar close, compact close, host `close()`, host snapshot restore.
+- Host list scroll position and selection identical before and after.
+- Rotation in every state, background/foreground, screen off/on, configuration changes, process death/restore, low-memory callbacks, WebView renderer crash.
+- Debug-only assertions: removed WebView, recycled snapshot, cancelled animations, unregistered listeners, no live session job/thread.
+
+### 5.3 Insets, accessibility, themes
+
+- Toolbar/gadget clear status bar, navigation bar, gesture area, cutouts, and keyboard on small and large screens.
+- Espresso accessibility checks; TalkBack descriptions; 48dp touch targets; large font scales 1.3 and 2.0; reduced motion; reduced transparency; high contrast; non-drag alternative.
+- All seven presets in light and dark; contrast assertions including worst-case backdrop for glass.
+
+### 5.4 Session isolation
+
+`TODO(webby)` Test isolated mode clears cookies and persistent mode retains them, with no host-app sharing. Do not claim isolation beyond the measured platform behavior.
+
+## 6. Animation and transition UX
+
+Use Jetpack Macrobenchmark `FrameTimingMetric` and `StartupTimingMetric`, with Perfetto traces on a physical device. Cover browser open, compaction, drag, snap, expand, minimize, close/restore, theme switch, and menu sheets.
+
+### 6.1 Budgets
+
+| Metric | Target | Current evidence |
+|---|---|---|
+| Janky/dropped frames per transition | < 5% | UNVERIFIED |
+| Worst frame | < 2× frame interval | UNVERIFIED |
+| p90 frame time at 60 Hz | < 16.6 ms | UNVERIFIED |
+| p90 frame time at 90 Hz | < 11.1 ms | UNVERIFIED |
+| p90 frame time at 120 Hz | < 8.3 ms | UNVERIFIED |
+| Browser open transition | ≤ 450 ms + 50 ms | UNVERIFIED |
+| Touch-to-motion during drag | < 1 frame | UNVERIFIED |
+
+Detect the display refresh rate; do not assume 60 Hz. Record the device model, Android version, refresh rate, and trace. Emulator results are `UNVERIFIED` even when the numbers look good.
+
+### 6.2 Keyframes, screenshots, and interruption
+
+- Inject the animator clock and assert scale, rotation, translation, and corner radius at 0%, 50%, and 100% of each animation.
+- Golden screenshots for every state in light, dark, and reduced motion. Fail on unreviewed diffs; update only via explicit command.
+- Interrupt every animation with tap, drag, close, rotate, and back. Assert no stuck state, orphaned view, or visual glitch.
+- Reduced motion replaces springs with short fades and removes tilt animation.
+
+## 7. Memory, stress, and chaos
+
+### 7.1 Memory
+
+- Add debug-only LeakCanary; fail if Webby Activity, WebView, gadget bitmap, listener, animator, or coroutine leaks.
+- Run 200 open/minimize/expand/close cycles with forced GC. Record PSS, Java heap, native heap, and graphics memory over time.
+- Initial budget: < 10 MB total growth after 200 cycles; tune only with evidence and a decision-log entry. Phase 0 emulator evidence: +496 kB after 10 warmup + 200 cycles (see test report).
+- Verify WebView destroyed/removed, snapshot recycled, timers/handlers cancelled, listeners unregistered, no thread/job outlives a session.
+- Large page, ten sequential sessions, `onTrimMemory` levels, process death, CPU/battery idle/drag/timer sampling.
+
+### 7.2 Stress and fuzz
+
+- Open/close 500 times; drag 2 minutes; minimize/expand 300 times; switch themes during transitions.
+- Seeded randomized state fuzzing with 5,000 actions and invariant checks after every action; print the seed on failure and document replay.
+- Concurrency: second open while loading, open from multiple threads, close during open. Define and test the policy.
+- Network chaos: flapping, slow responses, timeouts, redirect storms (50 hops), huge headers, interrupted loads, DNS failure.
+- Hostile pages: repeated popups, blocked/auth navigation after load, custom schemes, bridge probes, infinite stalls/CPU spins.
+- Soak: configurable 60-minute run with periodic actions, memory and frame-time trends.
+
+## 8. CI
+
+- Unit tests on every push.
+- Instrumented tests on an emulator matrix (API 26, 30, 34, 36) for every pull request.
+- Nightly stress, memory, and soak jobs.
+- Upload reports, traces, screenshots, and heap summaries.
+- Physical-device Macrobenchmarks are local-only and appear as `UNVERIFIED` in CI.
+- Add a clearly disabled macOS job placeholder for future iOS tests.
+
+`.github/workflows/ci.yml` now covers contracts, framework examples, and the Android jobs. The workflow has not run remotely yet, so CI remains `UNVERIFIED`; do not add a green badge until it passes.
+
+## 9. Definition of done for a test group
+
+A group is done only when:
+
+1. Tests are automated and deterministic.
+2. Failure messages name the broken rule.
+3. Results are recorded in `docs/testing/test-report.md`.
+4. Any failure has a bug entry and a regression test.
+5. Any skip/unverified item has a reason and exact follow-up command or environment.
+6. The full suite still passes.
+
+## 10. Current phase 0 scope
+
+Verified on the Android emulator:
+
+- allowed navigation and state logging;
+- gadget tap-to-minimize and compact expand;
+- upward/downward drag and snap;
+- top-right gadget clears the toolbar;
+- blocked link dialog and dismissal;
+- invalid URL fails closed;
+- external `mailto:` handoff leaves Webby;
+- compact close returns to host with a session result;
+- rotation and background/foreground do not crash.
+
+Not yet verified:
+
+- physical-device frame rate, jank, latency, battery, and thermal behavior;
+- TalkBack and full accessibility behavior;
+- reduced motion and reduced transparency;
+- process death, WebView renderer crash, low-memory callbacks;
+- network error, SSL error, offline behavior beyond code inspection;
+- host list scroll/selection restoration with real scrolling data;
+- popup/download/permission/cookie-isolation policy;
+- iOS behavior.
