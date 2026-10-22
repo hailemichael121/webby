@@ -247,6 +247,7 @@ class WebbyAndroidController(
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(browser, false)
         browser.webChromeClient = WebbyChromeClient()
+        browser.contentDescription = "Webby compact browser. Tap to expand."
         browser.webViewClient = WebbyNavigationDelegate(
             policy = policy,
             handoff = callbacks::onNavigationHandoff,
@@ -280,17 +281,26 @@ class WebbyAndroidController(
             if (state != WebbyAndroidSessionState.COMPACT) return@setOnTouchListener false
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    view.tag = floatArrayOf(event.rawX - view.translationX, event.rawY - view.translationY)
+                    view.tag = floatArrayOf(event.rawX, event.rawY, view.translationX, view.translationY)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val origin = view.tag as? FloatArray ?: return@setOnTouchListener true
-                    view.translationX = event.rawX - origin[0]
-                    view.translationY = event.rawY - origin[1]
+                    view.translationX = event.rawX - origin[0] + origin[2]
+                    view.translationY = event.rawY - origin[1] + origin[3]
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    snapCompactCorner()
+                    val origin = view.tag as? FloatArray
+                    val moved = origin != null && (
+                        (event.rawX - origin[0]).let { kotlin.math.abs(it) } > TAP_SLOP_PX ||
+                            (event.rawY - origin[1]).let { kotlin.math.abs(it) } > TAP_SLOP_PX
+                        )
+                    if (event.actionMasked == MotionEvent.ACTION_UP && !moved) {
+                        expand()
+                    } else {
+                        snapCompactCorner()
+                    }
                     true
                 }
                 else -> false
@@ -356,5 +366,6 @@ class WebbyAndroidController(
         const val TIMER_TICK_MILLIS = 250L
         const val COMPACT_WIDTH_DP = 160
         const val COMPACT_HEIGHT_DP = 96
+        const val TAP_SLOP_PX = 12f
     }
 }
