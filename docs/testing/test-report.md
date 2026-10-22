@@ -25,6 +25,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Cached local config injection | PASS | Optional schemaVersion 1 `configJson` is forwarded through the public API, Flutter/Capacitor bridges, and Android bridge; invalid input remains fail-closed via `ConfigLoader` tests |
 | Direct Kotlin cached config initialization | PASS (build/test) | `WebbyInitOptions.configJson` now applies validated local configuration through `AndroidWebby.init()` as well as framework bridges |
 | Android main-frame error state | PASS (build) | Main-frame and SSL failures now stop timing and transition the controller to explicit `ERROR`; Android unit/build checks pass |
+| Android navigation event emission | PASS (build) | Completed main-frame navigations emit typed `WebbyNavigatedEvent` payloads to framework bridges; Android runtime/build checks pass |
 | React Native event payload forwarding | PASS | Native lifecycle payloads are recursively converted to React Native maps; Android bridge/app build and React Native example tests/typecheck pass |
 | Per-session timer overrides | PASS (build) | Android `open()` applies `requiredSeconds` and `pauseWhenMinimized` overrides through the shared bridge; runtime unit suite and React Native/Capacitor Android builds pass |
 | WebView popup and permission boundary | PASS (build) | Explicit chrome policy rejects popup windows, runtime permissions, and geolocation prompts; Android SDK unit/build checks pass; hostile-page instrumentation remains unverified |

@@ -207,6 +207,12 @@ class AndroidWebby(
             )
         }
 
+        override fun onNavigationCompleted(url: String, isMainFrame: Boolean) {
+            if (!isMainFrame) return
+            val id = pendingSessionId ?: return
+            eventBus.emit(WebbyNavigatedEvent(id, url, true, now()))
+        }
+
         override fun onPageError(url: String, ssl: Boolean) {
             emitError(pendingSessionId, if (ssl) "SSL_ERROR" else "PAGE_ERROR", "The page could not be loaded.")
         }

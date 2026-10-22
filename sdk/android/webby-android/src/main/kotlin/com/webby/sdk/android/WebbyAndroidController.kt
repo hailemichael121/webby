@@ -38,6 +38,7 @@ class WebbyAndroidController(
         fun onStateChanged(snapshot: WebbyAndroidSessionSnapshot)
         fun onNavigationHandoff(decision: PolicyDecision, isMainFrame: Boolean)
         fun onNavigationBlocked(decision: PolicyDecision, isMainFrame: Boolean)
+        fun onNavigationCompleted(url: String, isMainFrame: Boolean)
         fun onPageError(url: String, ssl: Boolean)
         fun onTimerTick(sessionId: String, snapshot: com.webby.sdk.SessionTimerSnapshot) = Unit
         fun onSessionClosed(result: WebbySessionResult) = Unit
@@ -47,6 +48,7 @@ class WebbyAndroidController(
                 override fun onStateChanged(snapshot: WebbyAndroidSessionSnapshot) = Unit
                 override fun onNavigationHandoff(decision: PolicyDecision, isMainFrame: Boolean) = Unit
                 override fun onNavigationBlocked(decision: PolicyDecision, isMainFrame: Boolean) = Unit
+                override fun onNavigationCompleted(url: String, isMainFrame: Boolean) = Unit
                 override fun onPageError(url: String, ssl: Boolean) = Unit
             }
         }
@@ -260,6 +262,7 @@ class WebbyAndroidController(
                 } else {
                     publish()
                 }
+                callbacks.onNavigationCompleted(url, true)
             },
         )
         webView = browser
