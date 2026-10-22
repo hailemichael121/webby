@@ -215,6 +215,7 @@ class AndroidWebby(
 
         override fun onPageError(url: String, ssl: Boolean) {
             emitError(pendingSessionId, if (ssl) "SSL_ERROR" else "PAGE_ERROR", "The page could not be loaded.")
+            controller.close(WebbyCloseReason.ERROR)
         }
 
         override fun onTimerTick(sessionId: String, snapshot: com.webby.sdk.SessionTimerSnapshot) {

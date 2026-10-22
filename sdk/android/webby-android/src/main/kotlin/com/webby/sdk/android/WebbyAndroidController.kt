@@ -169,7 +169,7 @@ class WebbyAndroidController(
     }
 
     /** Closes and fully tears down the WebView and host snapshot. */
-    fun close() {
+    fun close(reason: WebbyCloseReason = WebbyCloseReason.CLOSED_BY_USER) {
         if (state == WebbyAndroidSessionState.IDLE) return
         transition(WebbyAndroidSessionState.CLOSING)
         timerHandler.removeCallbacks(timerTick)
@@ -189,7 +189,7 @@ class WebbyAndroidController(
                 sessionId = id,
                 url = currentUrl.orEmpty(),
                 timer = currentTimer.snapshot(),
-                reason = WebbyCloseReason.CLOSED_BY_USER,
+                reason = reason,
             )
         }
         val snapshot = hostSnapshot
