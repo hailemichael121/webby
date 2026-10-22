@@ -26,7 +26,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | React Native event payload forwarding | PASS | Native lifecycle payloads are recursively converted to React Native maps; Android bridge/app build and React Native example tests/typecheck pass |
 | Per-session timer overrides | PASS (build) | Android `open()` applies `requiredSeconds` and `pauseWhenMinimized` overrides through the shared bridge; runtime unit suite and React Native/Capacitor Android builds pass |
 | WebView popup and permission boundary | PASS (build) | Explicit chrome policy rejects popup windows, runtime permissions, and geolocation prompts; Android SDK unit/build checks pass; hostile-page instrumentation remains unverified |
-| Framework host lifecycle forwarding | PASS (build) | React Native lifecycle listener and Flutter activity pause/resume forward to the Android SDK; React Native, Flutter, and Capacitor Android builds pass |
+| Framework host lifecycle forwarding | PASS (build) | React Native lifecycle listener, Flutter activity pause/resume, and Capacitor plugin lifecycle callbacks forward to the Android SDK; all three Android builds pass |
 | Android lint | PASS 0 errors | Gradle `:app:lintDebug`; non-blocking warnings remain |
 | Local Kotlin config validation | PASS | 13 runtime tests cover valid, partial, malformed, unknown-key, host-pattern, range, enum, duplicate, and fail-closed fallback cases |
 | Kotlin timer/events/results | PASS | 22 runtime tests cover pause/resume, exactly-once completion, listener isolation, close reasons, and handoff invariants |

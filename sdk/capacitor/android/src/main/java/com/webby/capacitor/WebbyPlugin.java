@@ -24,17 +24,17 @@ import java.util.Map;
 @CapacitorPlugin(name = "Webby")
 public final class WebbyPlugin extends Plugin {
     private AndroidWebbyBridge bridge;
+    private AndroidWebby webby;
 
     @Override
     public void load() {
-        bridge = new AndroidWebbyBridge(
-            new AndroidWebby(
+        webby = new AndroidWebby(
                 getContext(),
                 new CapacitorHost(this),
                 WebbyConfigDefaults.SAFE,
                 System::currentTimeMillis
-            )
         );
+        bridge = new AndroidWebbyBridge(webby);
         bridge.attachEvents(new AndroidWebbyBridgeCallbacks() {
             @Override public void success(Object value) { }
             @Override public void failure(String code, String message) { }
@@ -85,6 +85,25 @@ public final class WebbyPlugin extends Plugin {
 
     @PluginMethod
     public void isOpen(PluginCall call) { dispatch("isOpen", call, new HashMap<>()); }
+
+    @Override
+    protected void handleOnResume() {
+        if (bridge != null) androidWebby().onHostResume();
+    }
+
+    @Override
+    protected void handleOnPause() {
+        if (bridge != null) androidWebby().onHostPause();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (bridge != null) bridge.detachEvents();
+    }
+
+    private AndroidWebby androidWebby() {
+        return webby;
+    }
 
     private void dispatch(String method, PluginCall call, Map<String, Object> arguments) {
         if (bridge == null) {
