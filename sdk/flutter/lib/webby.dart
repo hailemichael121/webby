@@ -74,11 +74,13 @@ class Webby {
   Future<void> init({
     required String appKey,
     String environment = 'production',
+    String? configJson,
   }) {
     _requireAndroid();
     return _channel.invokeMethod<void>('init', {
       'appKey': appKey,
       'environment': environment,
+      if (configJson != null) 'configJson': configJson,
     });
   }
 

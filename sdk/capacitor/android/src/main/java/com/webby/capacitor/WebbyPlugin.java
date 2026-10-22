@@ -56,6 +56,7 @@ public final class WebbyPlugin extends Plugin {
         Map<String, Object> args = new HashMap<>();
         args.put("appKey", call.getString("appKey", ""));
         args.put("environment", call.getString("environment", "production"));
+        args.put("configJson", call.getString("configJson", null));
         dispatch("init", call, args);
     }
 

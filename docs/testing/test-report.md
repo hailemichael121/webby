@@ -22,6 +22,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Capacitor Android plugin build | PASS | `examples/capacitor-app/android/gradlew :webby-capacitor:assembleDebug :app:assembleDebug` |
 | Flutter Android bridge build | PASS | `examples/flutter-app/android/gradlew :app:assembleDebug`; Flutter MethodChannel/EventChannel registration links `webby-android` |
 | React Native Android bridge build | PASS | `examples/react-native-app/android/gradlew :webby-reactnative:assembleDebug :app:assembleDebug` |
+| Cached local config injection | PASS | Optional schemaVersion 1 `configJson` is forwarded through the public API, Flutter/Capacitor bridges, and Android bridge; invalid input remains fail-closed via `ConfigLoader` tests |
 | Android lint | PASS 0 errors | Gradle `:app:lintDebug`; non-blocking warnings remain |
 | Local Kotlin config validation | PASS | 13 runtime tests cover valid, partial, malformed, unknown-key, host-pattern, range, enum, duplicate, and fail-closed fallback cases |
 | Kotlin timer/events/results | PASS | 22 runtime tests cover pause/resume, exactly-once completion, listener isolation, close reasons, and handoff invariants |

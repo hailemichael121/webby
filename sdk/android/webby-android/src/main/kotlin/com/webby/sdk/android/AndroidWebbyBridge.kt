@@ -18,6 +18,7 @@ import com.webby.sdk.WebbyTickEvent
 import com.webby.sdk.WebbyUnsubscribe
 import com.webby.sdk.config.GadgetCorner
 import com.webby.sdk.config.WebbyEnvironment
+import com.webby.sdk.config.ConfigLoader
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.resume
@@ -62,6 +63,11 @@ class AndroidWebbyBridge(
         suspendCall(callbacks) {
             when (method) {
                 "init" -> {
+                    val androidWebby = webby as? AndroidWebby
+                    val configJson = arguments["configJson"] as? String
+                    if (androidWebby != null && configJson != null) {
+                        androidWebby.configure(ConfigLoader.parseConfigOrFallback(configJson).config)
+                    }
                     webby.init(
                         WebbyInitOptions(
                             appKey = arguments["appKey"] as? String ?: "",

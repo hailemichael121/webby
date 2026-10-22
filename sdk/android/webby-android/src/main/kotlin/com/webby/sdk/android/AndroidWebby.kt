@@ -65,6 +65,14 @@ class AndroidWebby(
         }
     }
 
+    /** Applies a validated local configuration without performing network I/O. */
+    fun configure(config: WebbyConfig) {
+        controller.configure(
+            policy = com.webby.core.PolicyEngine(config.toPolicyConfig()),
+            timerConfig = config.timer,
+        )
+    }
+
     override suspend fun open(
         url: String,
         options: WebbyOpenOptions?,

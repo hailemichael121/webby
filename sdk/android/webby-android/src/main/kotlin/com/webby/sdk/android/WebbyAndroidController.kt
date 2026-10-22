@@ -31,8 +31,8 @@ import java.util.UUID
 class WebbyAndroidController(
     private val context: Context,
     private val host: WebbyAndroidHost,
-    private val policy: PolicyEngine,
-    private val timerConfig: TimerConfig = TimerConfig(),
+    private var policy: PolicyEngine,
+    private var timerConfig: TimerConfig = TimerConfig(),
     private val callbacks: Callbacks = Callbacks.NONE,
 ) {
     interface Callbacks {
@@ -84,6 +84,15 @@ class WebbyAndroidController(
         gadgetCorner = corner,
         isMainFrameLoading = state == WebbyAndroidSessionState.LOADING,
     )
+
+    /** Replaces local configuration before the next session is opened. */
+    fun configure(policy: PolicyEngine, timerConfig: TimerConfig) {
+        check(state == WebbyAndroidSessionState.IDLE) {
+            "Webby configuration can only change while idle"
+        }
+        this.policy = policy
+        this.timerConfig = timerConfig
+    }
 
     /** Evaluates and opens an allowed URL inside the host hierarchy. */
     fun open(rawUrl: String, requestedSessionId: String = UUID.randomUUID().toString()): PolicyDecision {

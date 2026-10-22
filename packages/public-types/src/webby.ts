@@ -39,6 +39,8 @@ export interface WebbyInitOptions {
   readonly appKey: string;
   /** Runtime environment; defaults to production when omitted. */
   readonly environment?: WebbyEnvironment;
+  /** Optional cached local schemaVersion 1 JSON; invalid input fails closed. */
+  readonly configJson?: string;
 }
 
 /** Callback invoked when an official authentication session returns. */
