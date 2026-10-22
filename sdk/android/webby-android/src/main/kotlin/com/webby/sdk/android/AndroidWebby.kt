@@ -153,6 +153,12 @@ class AndroidWebby(
         return controller.snapshot().state != WebbyAndroidSessionState.IDLE
     }
 
+    /** Forwards the host activity entering the foreground to the WebView. */
+    fun onHostResume() = controller.onResume()
+
+    /** Forwards the host activity leaving the foreground to the WebView. */
+    fun onHostPause() = controller.onPause()
+
     override fun <E : WebbyEvent> on(
         eventClass: KClass<E>,
         listener: (E) -> Unit,

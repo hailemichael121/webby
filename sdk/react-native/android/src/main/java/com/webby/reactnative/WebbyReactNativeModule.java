@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.bridge.LifecycleEventListener;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableMap;
@@ -30,19 +31,22 @@ import java.util.Map;
 
 /** React Native Android module that forwards to the shared Webby dispatcher. */
 @ReactModule(name = "WebbyAndroid")
-public final class WebbyReactNativeModule extends ReactContextBaseJavaModule {
+public final class WebbyReactNativeModule extends ReactContextBaseJavaModule implements LifecycleEventListener {
+    private final AndroidWebby androidWebby;
     private final AndroidWebbyBridge bridge;
 
     public WebbyReactNativeModule(ReactApplicationContext context) {
         super(context);
         Activity activity = context.getCurrentActivity();
         if (activity == null) throw new IllegalStateException("A resumed Activity is required.");
-        bridge = new AndroidWebbyBridge(new AndroidWebby(
+        androidWebby = new AndroidWebby(
             activity,
             new ReactHost(activity),
             WebbyConfigDefaults.SAFE,
             System::currentTimeMillis
-        ));
+        );
+        bridge = new AndroidWebbyBridge(androidWebby);
+        context.addLifecycleEventListener(this);
         bridge.attachEvents(new AndroidWebbyBridgeCallbacks() {
             @Override public void success(Object value) { }
             @Override public void failure(String code, String message) { }
@@ -69,6 +73,10 @@ public final class WebbyReactNativeModule extends ReactContextBaseJavaModule {
         dispatch("setGadgetPosition", args, promise);
     }
     @ReactMethod public void isOpen(Promise promise) { dispatch("isOpen", null, promise); }
+
+    @Override public void onHostResume() { androidWebby.onHostResume(); }
+    @Override public void onHostPause() { androidWebby.onHostPause(); }
+    @Override public void onHostDestroy() { bridge.detachEvents(); }
 
     private void dispatch(String method, ReadableMap readable, Promise promise) {
         Map<String, Object> args = new HashMap<>();

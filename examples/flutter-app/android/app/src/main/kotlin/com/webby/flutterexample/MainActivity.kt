@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 /** Flutter registration that forwards platform calls to the shared Android SDK. */
 class MainActivity : FlutterActivity() {
     private lateinit var bridge: AndroidWebbyBridge
+    private lateinit var androidWebby: AndroidWebby
     private var eventSink: EventChannel.EventSink? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -34,8 +35,8 @@ class MainActivity : FlutterActivity() {
             override fun restoreHost(snapshot: HostSnapshotHandle?) = Unit
             override fun onGadgetPositionChanged(corner: GadgetCorner) = Unit
         }
-        val webby = AndroidWebby(this, host, SAFE_DEFAULT_CONFIG) { System.currentTimeMillis() }
-        bridge = AndroidWebbyBridge(webby)
+        androidWebby = AndroidWebby(this, host, SAFE_DEFAULT_CONFIG) { System.currentTimeMillis() }
+        bridge = AndroidWebbyBridge(androidWebby)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "webby/android")
             .setMethodCallHandler { call, result -> dispatch(call, result) }
@@ -51,6 +52,16 @@ class MainActivity : FlutterActivity() {
                     eventSink = null
                 }
             })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::androidWebby.isInitialized) androidWebby.onHostResume()
+    }
+
+    override fun onPause() {
+        if (::androidWebby.isInitialized) androidWebby.onHostPause()
+        super.onPause()
     }
 
     private fun dispatch(call: MethodCall, result: MethodChannel.Result) {
