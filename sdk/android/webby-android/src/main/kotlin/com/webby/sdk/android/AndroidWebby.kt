@@ -80,7 +80,18 @@ class AndroidWebby(
         check(initialized) { "Webby.init() must complete before open()" }
         return suspendCoroutine { continuation ->
             val sessionId = UUID.randomUUID().toString()
-            val decision = controller.open(url, sessionId)
+            val decision = controller.open(
+                rawUrl = url,
+                requestedSessionId = sessionId,
+                sessionTimerConfig = options?.timer?.let { timerOptions ->
+                    val base = controller.timerConfigSnapshot()
+                    base.copy(
+                        requiredSeconds = timerOptions.requiredSeconds ?: base.requiredSeconds,
+                        pauseWhenMinimized = timerOptions.pauseWhenMinimized
+                            ?: base.pauseWhenMinimized,
+                    )
+                },
+            )
             val normalized = decision.normalizedUrl ?: url
             when (decision.action) {
                 WebbyAction.IN_APP -> {

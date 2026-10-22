@@ -12,6 +12,8 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.ReadableArray;
+import com.facebook.react.bridge.ReadableType;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.modules.core.DeviceEventManagerModule;
 import com.facebook.react.module.annotations.ReactModule;
@@ -71,13 +73,26 @@ public final class WebbyReactNativeModule extends ReactContextBaseJavaModule {
     private void dispatch(String method, ReadableMap readable, Promise promise) {
         Map<String, Object> args = new HashMap<>();
         if (readable != null) {
-            for (String key : readable.toHashMap().keySet()) args.put(key, readable.getDynamic(key).isNull() ? null : readable.getDynamic(key).toString());
+            for (String key : readable.toHashMap().keySet()) args.put(key, toJavaValue(readable, key));
         }
         bridge.call(method, args, new AndroidWebbyBridgeCallbacks() {
             @Override public void success(Object value) { promise.resolve(value); }
             @Override public void failure(String code, String message) { promise.reject(code, message); }
             @Override public void event(String name, Map<String, ?> payload) { }
         });
+    }
+
+    private static Object toJavaValue(ReadableMap map, String key) {
+        ReadableType type = map.getType(key);
+        switch (type) {
+            case Null: return null;
+            case Boolean: return map.getBoolean(key);
+            case Number: return map.getDouble(key);
+            case String: return map.getString(key);
+            case Map: return map.getMap(key).toHashMap();
+            case Array: return map.getArray(key).toArrayList();
+            default: return null;
+        }
     }
 
     private static WritableMap toWritableMap(Map<String, ?> source) {

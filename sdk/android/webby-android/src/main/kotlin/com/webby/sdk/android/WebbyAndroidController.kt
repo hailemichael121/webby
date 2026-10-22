@@ -60,6 +60,7 @@ class WebbyAndroidController(
     private var corner = GadgetCorner.BOTTOM_RIGHT
     private var sessionId: String? = null
     private var timer: SessionTimer? = null
+    private var activeTimerConfig: TimerConfig = timerConfig
     private var timerCompleted = false
     private val timerHandler = Handler(Looper.getMainLooper())
     private val timerTick = object : Runnable {
@@ -85,6 +86,9 @@ class WebbyAndroidController(
         isMainFrameLoading = state == WebbyAndroidSessionState.LOADING,
     )
 
+    /** Returns the configured defaults for constructing a per-session override. */
+    fun timerConfigSnapshot(): TimerConfig = timerConfig
+
     /** Replaces local configuration before the next session is opened. */
     fun configure(policy: PolicyEngine, timerConfig: TimerConfig) {
         check(state == WebbyAndroidSessionState.IDLE) {
@@ -95,7 +99,11 @@ class WebbyAndroidController(
     }
 
     /** Evaluates and opens an allowed URL inside the host hierarchy. */
-    fun open(rawUrl: String, requestedSessionId: String = UUID.randomUUID().toString()): PolicyDecision {
+    fun open(
+        rawUrl: String,
+        requestedSessionId: String = UUID.randomUUID().toString(),
+        sessionTimerConfig: TimerConfig? = null,
+    ): PolicyDecision {
         check(state == WebbyAndroidSessionState.IDLE) {
             "Webby open is only valid from idle; current state=$state"
         }
@@ -106,7 +114,8 @@ class WebbyAndroidController(
                 val url = decision.normalizedUrl ?: rawUrl
                 currentUrl = url
                 sessionId = requestedSessionId
-                timer = SessionTimer(timerConfig.requiredSeconds, SystemWebbyClock)
+                activeTimerConfig = sessionTimerConfig ?: timerConfig
+                timer = SessionTimer(activeTimerConfig.requiredSeconds, SystemWebbyClock)
                 timerCompleted = false
                 hostSnapshot = host.captureHostSnapshot()
                 attachWebView()
@@ -137,7 +146,7 @@ class WebbyAndroidController(
             "Webby minimize is only valid from expanded; current state=$state"
         }
         webView?.visibility = View.INVISIBLE
-        timer?.setRunning(false)
+        if (activeTimerConfig.pauseWhenMinimized) timer?.setRunning(false)
         transition(WebbyAndroidSessionState.COMPACT)
     }
 
@@ -147,7 +156,7 @@ class WebbyAndroidController(
             "Webby expand is only valid from compact; current state=$state"
         }
         webView?.visibility = View.VISIBLE
-        if (state == WebbyAndroidSessionState.COMPACT) timer?.setRunning(true)
+        if (activeTimerConfig.pauseWhenMinimized) timer?.setRunning(true)
         transition(WebbyAndroidSessionState.EXPANDED)
     }
 

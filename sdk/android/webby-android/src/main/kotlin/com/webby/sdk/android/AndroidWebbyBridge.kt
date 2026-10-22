@@ -19,6 +19,7 @@ import com.webby.sdk.WebbyUnsubscribe
 import com.webby.sdk.config.GadgetCorner
 import com.webby.sdk.config.WebbyEnvironment
 import com.webby.sdk.config.ConfigLoader
+import com.webby.sdk.WebbyTimerOptions
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.resume
@@ -81,7 +82,7 @@ class AndroidWebbyBridge(
                 "open" -> {
                     val url = arguments["url"] as? String
                         ?: return@suspendCall callbacks.failure("INVALID_URL", "A URL is required.")
-                    callbacks.success(webby.open(url, null).toBridgePayload())
+                    callbacks.success(webby.open(url, parseOpenOptions(arguments["options"])).toBridgePayload())
                 }
                 "close" -> {
                     webby.close()
@@ -129,6 +130,20 @@ class AndroidWebbyBridge(
                 }
             }
         })
+    }
+
+    private fun parseOpenOptions(value: Any?): WebbyOpenOptions? {
+        val options = value as? Map<*, *> ?: return null
+        val timer = options["timer"] as? Map<*, *>
+        return WebbyOpenOptions(
+            timer = timer?.let {
+                WebbyTimerOptions(
+                    requiredSeconds = (it["requiredSeconds"] as? Number)?.toInt(),
+                    pauseWhenMinimized = it["pauseWhenMinimized"] as? Boolean,
+                )
+            },
+            source = options["source"] as? String,
+        )
     }
 }
 
