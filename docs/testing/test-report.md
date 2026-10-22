@@ -18,11 +18,12 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Android SDK library module | PASS | `:webby-android:assembleDebug` and `:webby-android:testDebugUnitTest`; navigation/SSL boundary, host-attached controller, timer sampling, teardown, and public facade compile and test |
 | Flutter adapter API analysis | PASS | `flutter analyze` in `sdk/flutter` |
 | Android framework bridge dispatcher | PASS | `:webby-android:testDebugUnitTest` and `:webby-android:assembleDebug`; shared method/event mapping compiles |
-| Framework native registrations | UNVERIFIED | React Native and Capacitor Android registration sources added; Flutter Android registration and all adapter builds/integration tests remain |
+| Framework native registrations | PASS (build) | React Native, Flutter, and Capacitor Android registrations compile in their example applications; runtime adapter contract/E2E coverage remains unverified |
 | Capacitor Android plugin build | PASS | `examples/capacitor-app/android/gradlew :webby-capacitor:assembleDebug :app:assembleDebug` |
 | Flutter Android bridge build | PASS | `examples/flutter-app/android/gradlew :app:assembleDebug`; Flutter MethodChannel/EventChannel registration links `webby-android` |
 | React Native Android bridge build | PASS | `examples/react-native-app/android/gradlew :webby-reactnative:assembleDebug :app:assembleDebug` |
 | Cached local config injection | PASS | Optional schemaVersion 1 `configJson` is forwarded through the public API, Flutter/Capacitor bridges, and Android bridge; invalid input remains fail-closed via `ConfigLoader` tests |
+| React Native event payload forwarding | PASS | Native lifecycle payloads are recursively converted to React Native maps; Android bridge/app build and React Native example tests/typecheck pass |
 | Android lint | PASS 0 errors | Gradle `:app:lintDebug`; non-blocking warnings remain |
 | Local Kotlin config validation | PASS | 13 runtime tests cover valid, partial, malformed, unknown-key, host-pattern, range, enum, duplicate, and fail-closed fallback cases |
 | Kotlin timer/events/results | PASS | 22 runtime tests cover pause/resume, exactly-once completion, listener isolation, close reasons, and handoff invariants |

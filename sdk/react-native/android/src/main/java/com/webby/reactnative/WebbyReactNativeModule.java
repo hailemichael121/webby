@@ -45,9 +45,7 @@ public final class WebbyReactNativeModule extends ReactContextBaseJavaModule {
             @Override public void success(Object value) { }
             @Override public void failure(String code, String message) { }
             @Override public void event(String name, Map<String, ?> payload) {
-                WritableMap event = Arguments.createMap();
-                event.putString("name", name);
-                sendEvent(name, event);
+                sendEvent(name, toWritableMap(payload));
             }
         });
     }
@@ -80,6 +78,25 @@ public final class WebbyReactNativeModule extends ReactContextBaseJavaModule {
             @Override public void failure(String code, String message) { promise.reject(code, message); }
             @Override public void event(String name, Map<String, ?> payload) { }
         });
+    }
+
+    private static WritableMap toWritableMap(Map<String, ?> source) {
+        WritableMap result = Arguments.createMap();
+        for (Map.Entry<String, ?> entry : source.entrySet()) {
+            putValue(result, entry.getKey(), entry.getValue());
+        }
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void putValue(WritableMap target, String key, Object value) {
+        if (value == null) target.putNull(key);
+        else if (value instanceof Boolean) target.putBoolean(key, (Boolean) value);
+        else if (value instanceof Integer) target.putInt(key, (Integer) value);
+        else if (value instanceof Number) target.putDouble(key, ((Number) value).doubleValue());
+        else if (value instanceof String) target.putString(key, (String) value);
+        else if (value instanceof Map) target.putMap(key, toWritableMap((Map<String, ?>) value));
+        else target.putString(key, String.valueOf(value));
     }
 
     private void sendEvent(String name, WritableMap payload) {
