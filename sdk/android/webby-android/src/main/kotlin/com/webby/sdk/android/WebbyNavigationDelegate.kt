@@ -62,6 +62,14 @@ class WebbyNavigationDelegate(
         pageError(error.url.orEmpty(), true)
     }
 
+    override fun onRenderProcessGone(
+        view: WebView,
+        detail: android.webkit.RenderProcessGoneDetail,
+    ): Boolean {
+        pageError(view.url.orEmpty(), false)
+        return true
+    }
+
     private fun evaluate(rawUrl: String, isMainFrame: Boolean): Boolean {
         val decision = policy.evaluate(rawUrl)
         return when (decision.action) {
