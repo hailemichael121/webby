@@ -1,0 +1,12 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.webby.reactnative'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+}
+
+dependencies {
+    compileOnly 'com.facebook.react:react-android:0.76.0'
+    implementation project(':webby-android')
+}

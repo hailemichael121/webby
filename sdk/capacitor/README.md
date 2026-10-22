@@ -1,6 +1,6 @@
 # Webby SDK — Capacitor
 
-**Status:** Not started. Planned for Phase 4.
+**Status:** Android bridge and native plugin registration implemented and builds with the Capacitor example; runtime adapter/E2E coverage remains.
 
 Thin TypeScript plugin and native bridge over the Android and iOS cores.
 
@@ -12,4 +12,17 @@ Thin TypeScript plugin and native bridge over the Android and iOS cores.
 
 This adapter is the eventual integration for `examples/demo-store`.
 
-TODO(webby): build after native cores are stable. Document a five-line integration.
+The plugin forwards operations and typed events to the Android native SDK. It
+does not implement browser, URL-policy, timer, or security logic. Web targets
+and iOS fail explicitly until their native implementations exist.
+
+```ts
+import { Webby } from "@webby/capacitor";
+
+await Webby.init({ appKey: "public-app-key" });
+await Webby.open("https://example.com/");
+```
+
+The Android registration source is in `android/src/main/java/com/webby/capacitor/WebbyPlugin.java`.
+It is intentionally kept separate from the example app; the host app must
+include the Android SDK module and provide its normal root view hierarchy.

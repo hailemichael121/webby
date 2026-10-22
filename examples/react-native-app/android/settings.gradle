@@ -1,6 +1,22 @@
-pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
+pluginManagement {
+    includeBuild("../node_modules/@react-native/gradle-plugin")
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    plugins {
+        id 'com.android.library' version '9.0.1'
+        id 'org.jetbrains.kotlin.android' version '2.2.0'
+        id 'org.jetbrains.kotlin.jvm' version '2.2.0'
+    }
+}
 plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
 rootProject.name = 'com.webby.rnexample'
 include ':app'
+include ':webby-core'
+project(':webby-core').projectDir = new File('../../../sdk/android/webby-core/')
+include ':webby-runtime'
+project(':webby-runtime').projectDir = new File('../../../sdk/android/webby-runtime/')
+include ':webby-android'
+project(':webby-android').projectDir = new File('../../../sdk/android/webby-android/')
+include ':webby-reactnative'
+project(':webby-reactnative').projectDir = new File('../../../sdk/react-native/android/')
 includeBuild('../node_modules/@react-native/gradle-plugin')

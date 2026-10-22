@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "WebbyAndroidSdk"
 include(":webby-core")
+include(":webby-runtime")
+include(":webby-android")

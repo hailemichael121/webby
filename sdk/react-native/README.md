@@ -1,6 +1,6 @@
 # Webby SDK — React Native
 
-**Status:** Not started. Planned for Phase 4.
+**Status:** Android bridge and native registration implemented and builds with the React Native example; runtime adapter/E2E coverage remains.
 
 Thin TypeScript API and native module over the Android and iOS cores.
 
@@ -10,4 +10,18 @@ Thin TypeScript API and native module over the Android and iOS cores.
 - Explicit `UNSUPPORTED_PLATFORM_FEATURE` errors.
 - Shared adapter contract tests.
 
-TODO(webby): build after native cores are stable. Document a five-line integration.
+The adapter forwards every operation and event to `WebbyAndroid`. It contains
+no URL rules, WebView, timer, or security logic. iOS is intentionally reported
+as unsupported until the native iOS core exists.
+
+```ts
+import { Webby } from "@webby/react-native";
+
+await Webby.init({ appKey: "public-app-key" });
+const unsubscribe = Webby.on("closed", event => console.log(event.result));
+await Webby.open("https://example.com/");
+unsubscribe();
+```
+
+The Android native registration source is in
+`android/src/main/java/com/webby/reactnative/WebbyReactNativeModule.java`.

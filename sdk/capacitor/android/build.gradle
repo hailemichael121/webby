@@ -1,0 +1,13 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.webby.capacitor'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+}
+
+dependencies {
+    compileOnly project(':capacitor-android')
+    compileOnly 'androidx.appcompat:appcompat:1.7.0'
+    implementation project(':webby-android')
+}

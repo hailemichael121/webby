@@ -1,7 +1,7 @@
 # Webby Test Report
 
 **Last updated:** 2026-10-22
-**Phase:** Phase 1B Kotlin policy-core foundation, Phase 0 Android validation, Phase 1A contracts, framework demo shells
+**Phase:** Phase 1B Android runtime foundation (local config, timer, events, results), Phase 0 validation, Phase 1A contracts, framework demo shells
 **Environment:** Android emulator `AppSnap_Pixel`, `sdk_gphone64_x86_64`, Android 16 (API 36), 1080×2400 at 420 dpi, Linux/JDK 21. Physical Android device: not connected.
 
 Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labeled as manual and are not counted as automated E2E coverage. The framework examples are integration demos, not production adapters.
@@ -12,11 +12,20 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 |---|---|---|
 | TypeScript workspace suites | PASS 126 / 126 | `pnpm test`; public types 3, config 14, fixtures 4, rules 94, mock commerce 11 |
 | TypeScript typecheck | PASS | `pnpm run typecheck` |
-| Android JVM unit tests | PASS 35 / 35 | `:webby-core:test` 15 + `:app:testDebugUnitTest` 20; 0 failures, 0 errors, 0 skipped |
+| Android JVM unit tests | PASS 70 / 70 | `:webby-core:test` 15 + `:webby-runtime:test` 35 + `:app:testDebugUnitTest` 20; 0 failures, 0 errors, 0 skipped |
 | Native fixture parity | PASS 62 / 62 | Kotlin `FixtureParityTest` drives every shared fixture, including redirect chains and normalized URLs |
 | Android debug build | PASS | Gradle `:app:assembleDebug` |
+| Android SDK library module | PASS | `:webby-android:assembleDebug` and `:webby-android:testDebugUnitTest`; navigation/SSL boundary, host-attached controller, timer sampling, teardown, and public facade compile and test |
+| Flutter adapter API analysis | PASS | `flutter analyze` in `sdk/flutter` |
+| Android framework bridge dispatcher | PASS | `:webby-android:testDebugUnitTest` and `:webby-android:assembleDebug`; shared method/event mapping compiles |
+| Framework native registrations | UNVERIFIED | React Native and Capacitor Android registration sources added; Flutter Android registration and all adapter builds/integration tests remain |
+| Capacitor Android plugin build | PASS | `examples/capacitor-app/android/gradlew :webby-capacitor:assembleDebug :app:assembleDebug` |
+| Flutter Android bridge build | PASS | `examples/flutter-app/android/gradlew :app:assembleDebug`; Flutter MethodChannel/EventChannel registration links `webby-android` |
+| React Native Android bridge build | PASS | `examples/react-native-app/android/gradlew :webby-reactnative:assembleDebug :app:assembleDebug` |
 | Android lint | PASS 0 errors | Gradle `:app:lintDebug`; non-blocking warnings remain |
-| Android instrumented suite | PASS 11 / 11 on emulator | Smoke 7, accessibility 2, stress 1, memory 1; 0 failures, 0 skipped |
+| Local Kotlin config validation | PASS | 13 runtime tests cover valid, partial, malformed, unknown-key, host-pattern, range, enum, duplicate, and fail-closed fallback cases |
+| Kotlin timer/events/results | PASS | 22 runtime tests cover pause/resume, exactly-once completion, listener isolation, close reasons, and handoff invariants |
+| Android instrumented suite | PASS 12 / 12 on emulator | Smoke 8, accessibility 2, stress 1, memory 1; 0 failures, 0 skipped |
 | Flutter example tests | PASS 2 / 2 | `flutter test` |
 | Flutter static analysis | PASS | `flutter analyze`, no issues |
 | React Native example tests | PASS 2 / 2 | `pnpm test --runInBand` |
@@ -28,7 +37,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | Physical-device frame rate/battery/thermal | UNVERIFIED | No physical phone connected |
 | CI workflow | UNVERIFIED | `.github/workflows/ci.yml` exists but has not run remotely |
 | iOS Phase 0 | UNVERIFIED | Requires macOS/Xcode |
-| Production React Native/Flutter/Capacitor adapters | UNVERIFIED | Example shells only; no published adapter package |
+| Production React Native/Flutter/Capacitor adapters | UNVERIFIED | Thin API wrappers now exist; native module/plugin registration and adapter contract/integration tests remain |
 
 ## Shared TypeScript suites
 
@@ -64,6 +73,24 @@ cd examples/native-android
 
 The fixture test asserts action, reason, error code, and normalized URL for every shared case. Focused tests cover fail-closed defaults, IDN lookalikes, wildcard/apex behavior, path-prefix decoding, mandatory-auth precedence, routing specificity, redirect stopping, malformed URLs, external handoffs, invalid patterns, and blocklist precedence.
 
+## Android runtime JVM tests
+
+The pure JVM `sdk/android/webby-runtime` module implements local config validation, timer accounting, typed events, and session results. It depends on `webby-core` and uses an injected clock.
+
+```bash
+cd examples/native-android
+./gradlew :webby-runtime:test
+```
+
+| Suite | Tests | Pass | Fail | Skip |
+|---|---:|---:|---:|---:|
+| `ConfigLoaderTest` | 13 | 13 | 0 | 0 |
+| `SessionTimerTest` | 8 | 8 | 0 | 0 |
+| `WebbyEventBusTest` | 7 | 7 | 0 | 0 |
+| `WebbyResultTest` | 7 | 7 | 0 | 0 |
+
+Config tests mirror the local portion of the TypeScript config contract: safe defaults, partial overlays, unknown keys, malformed host patterns, duplicate/unbounded lists, enums, numeric ranges, invalid routing rules, and fail-closed fallback. They do not cover remote precedence or signing. Timer tests assert qualifying-state boundaries, pause/resume, exactly-once completion, and no drift using a fake clock.
+
 ## Android app JVM tests
 
 Command:
@@ -92,14 +119,14 @@ cd examples/native-android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Result: `PASS` 11 / 11, 0 failures, 0 skipped, 284.603 s on `AppSnap_Pixel(AVD) - 16` after the core integration.
+Result: `PASS` 12 / 12, 0 failures, 0 skipped, 359 s on `AppSnap_Pixel(AVD) - 16` after the runtime integration.
 
 | Suite | Tests | Coverage |
 |---|---:|---|
-| `Phase0SmokeTest` | 7 | open/minimize/expand/close, blocked dialog, invalid URL, injected offline error/retry, rotation/backgrounding, one-shot failure injection, host actions |
+| `Phase0SmokeTest` | 8 | open/minimize/expand/close, blocked dialog, invalid URL, injected offline error/retry, rotation/backgrounding, one-shot failure injection, host actions, timed session completion |
 | `Phase0AccessibilityTest` | 2 | host/browser/compact surfaces, error state, touch targets |
 | `Phase0StressTest` | 1 | repeated open/minimize/expand/close cycles (default 25) |
-| `Phase0MemoryTest` | 1 | warm sessions; the 11-test suite used 40 cycles; a separate 200-cycle run also passed |
+| `Phase0MemoryTest` | 1 | warm sessions; the 12-test suite used 40 cycles; a separate 200-cycle run also passed |
 
 A separate targeted run executed the required 200-cycle memory budget:
 
@@ -152,7 +179,8 @@ What is needed: a connected physical Android phone with animations enabled, a Ma
 | Process death and renderer crash | UNVERIFIED | Not covered by the current instrumented suite |
 | SSL, popup, download, and permission policy | UNVERIFIED | Local test pages and instrumented cases not implemented |
 | Mandatory auth system session | UNVERIFIED | Kotlin policy routes to `system_auth`; the actual official auth session and `onAuthReturn` flow are not implemented |
-| Config validation and safe fallback in Kotlin | UNVERIFIED | Native config loader not implemented |
+| Remote configuration precedence, signing, and rollback | UNVERIFIED | Local config validation exists; remote transport and precedence are Phase 2 |
+| Public `Webby` Android implementation and production WebView controller | UNVERIFIED | Interface exists in `webby-runtime`; demo still owns the WebView/UI |
 | TalkBack manual pass and large-font suite | UNVERIFIED | Current accessibility checks are automated view checks only |
 | CI matrix execution | UNVERIFIED | Workflow has not run on GitHub |
 | Production adapters | UNVERIFIED | Flutter/React Native/Capacitor examples are demos, not adapters |
@@ -160,7 +188,7 @@ What is needed: a connected physical Android phone with animations enabled, a Ma
 
 ## Recommended next test work
 
-1. Implement the remaining Phase 1B SDK surface: public API, config validation, WebView controller, timer, lifecycle results, security integration, and UI.
+1. Extract the demo's WebView/UI/state machine into the public SDK and add the remaining Phase 1B security, lifecycle, and process-death coverage.
 2. Add process-death, renderer-crash, SSL-error, popup, download, and permission tests.
 3. Implement the Macrobenchmark/Perfetto module and capture a named physical phone.
 4. Run the GitHub Actions workflow and record its actual result.

@@ -1,5 +1,26 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    plugins {
+        id 'com.android.library' version '8.13.0'
+        id 'org.jetbrains.kotlin.android' version '2.1.20'
+        id 'org.jetbrains.kotlin.jvm' version '2.1.20'
+    }
+}
+
 include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+include ':webby-core'
+project(':webby-core').projectDir = new File('../../../sdk/android/webby-core/')
+include ':webby-runtime'
+project(':webby-runtime').projectDir = new File('../../../sdk/android/webby-runtime/')
+include ':webby-android'
+project(':webby-android').projectDir = new File('../../../sdk/android/webby-android/')
+include ':webby-capacitor'
+project(':webby-capacitor').projectDir = new File('../../../sdk/capacitor/android/')
 
 apply from: 'capacitor.settings.gradle'
