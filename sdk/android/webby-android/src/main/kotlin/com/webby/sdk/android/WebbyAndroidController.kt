@@ -7,7 +7,6 @@ import android.view.View
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
-import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import com.webby.core.PolicyDecision
@@ -228,12 +227,14 @@ class WebbyAndroidController(
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
             setGeolocationEnabled(false)
+            allowUniversalAccessFromFileURLs = false
+            allowFileAccessFromFileURLs = false
             databaseEnabled = false
             setSaveFormData(false)
             safeBrowsingEnabled = true
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(browser, false)
-        browser.webChromeClient = WebChromeClient()
+        browser.webChromeClient = WebbyChromeClient()
         browser.webViewClient = WebbyNavigationDelegate(
             policy = policy,
             handoff = callbacks::onNavigationHandoff,
