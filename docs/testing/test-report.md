@@ -28,6 +28,7 @@ Results use `PASS`, `FAIL`, `SKIPPED`, or `UNVERIFIED`. Manual checks are labele
 | WebView popup and permission boundary | PASS (build) | Explicit chrome policy rejects popup windows, runtime permissions, and geolocation prompts; Android SDK unit/build checks pass; hostile-page instrumentation remains unverified |
 | Framework host lifecycle forwarding | PASS (build) | React Native lifecycle listener, Flutter activity pause/resume, and Capacitor plugin lifecycle callbacks forward to the Android SDK; all three Android builds pass |
 | Reusable Flutter Android plugin | PASS (build) | `sdk/flutter` declares an Android plugin and its `WebbyPlugin` registration compiles into the Flutter example; runtime plugin integration tests remain unverified |
+| Capacitor listener cancellation | PASS (typecheck) | Unsubscribe now removes a listener that resolves after cancellation; workspace TypeScript checks pass |
 | Android lint | PASS 0 errors | Gradle `:app:lintDebug`; non-blocking warnings remain |
 | Local Kotlin config validation | PASS | 13 runtime tests cover valid, partial, malformed, unknown-key, host-pattern, range, enum, duplicate, and fail-closed fallback cases |
 | Kotlin timer/events/results | PASS | 22 runtime tests cover pause/resume, exactly-once completion, listener isolation, close reasons, and handoff invariants |

@@ -80,10 +80,16 @@ export class CapacitorWebby implements Webby {
     listener: WebbyEventListener<E>,
   ): WebbyUnsubscribe {
     let handle: PluginListenerHandle | undefined;
+    let cancelled = false;
     void nativeWebby.addListener(event, listener).then(value => {
-      handle = value;
+      if (cancelled) {
+        void value.remove();
+      } else {
+        handle = value;
+      }
     });
     return () => {
+      cancelled = true;
       void handle?.remove();
     };
   }
