@@ -197,8 +197,11 @@ class WebbyAndroidController(
         val snapshot = hostSnapshot
         hostSnapshot = null
         currentUrl = null
-        host.restoreHost(snapshot)
-        snapshot?.release()
+        try {
+            host.restoreHost(snapshot)
+        } finally {
+            snapshot?.release()
+        }
         if (result != null) callbacks.onSessionClosed(result)
         sessionId = null
         timer = null
