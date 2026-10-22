@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webby.dev/schemas/url-fixtures-v1.json",
+  "title": "Webby URL decision fixtures",
+  "description": "Cross-platform URL decision fixtures. This table is the source of truth for native and TypeScript policy engines.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "defaultConfig", "fixtures"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "defaultConfig": {
+      "$ref": "#/$defs/config"
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/fixture"
+      }
+    }
+  },
+  "$defs": {
+    "action": {
+      "enum": ["in_app", "external", "system_auth", "ask", "block"]
+    },
+    "reason": {
+      "enum": [
+        "invalid_url",
+        "cleartext_http",
+        "nonstandard_port",
+        "unsupported_scheme",
+        "special_scheme_handoff",
+        "mandatory_auth",
+        "blocklist",
+        "strict_allowlist",
+        "routing_rule",
+        "default_action"
+      ]
+    },
+    "errorCode": {
+      "enum": [
+        "INVALID_URL",
+        "BLOCKED_BY_POLICY",
+        "REQUIRES_SYSTEM_AUTH",
+        "UNSUPPORTED_SCHEME",
+        "NAVIGATION_FAILED",
+        "SSL_ERROR",
+        "NETWORK_OFFLINE",
+        "NAVIGATION_TIMEOUT",
+        "CONFIG_INVALID",
+        "CONFIG_SIGNATURE_INVALID",
+        "UNSUPPORTED_PLATFORM_FEATURE",
+        "SESSION_CLOSED",
+        "VERIFICATION_FAILED"
+      ]
+    },
+    "routingRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "action"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "includeSubdomains": {
+          "type": "boolean"
+        },
+        "pathPrefix": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultAction": {
+          "$ref": "#/$defs/action"
+        },
+        "strictAllowlist": {
+          "type": "boolean"
+        },
+        "allowlist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocklist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "routingRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/routingRule"
+          }
+        }
+      }
+    },
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "url", "expectedAction", "tags"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "$ref": "#/$defs/config"
+        },
+        "redirectTargets": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expectedAction": {
+          "$ref": "#/$defs/action"
+        },
+        "expectedReason": {
+          "$ref": "#/$defs/reason"
+        },
+        "expectedErrorCode": {
+          "$ref": "#/$defs/errorCode"
+        },
+        "expectedNormalizedUrl": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

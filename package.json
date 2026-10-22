@@ -1,0 +1,42 @@
+{
+  "name": "webby-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Webby shared contracts, rules engine, mock commerce app, and portfolio site.",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  },
+  "scripts": {
+    "pretest": "node -e \"require('node:fs').mkdirSync('artifacts/test-results',{recursive:true})\"",
+    "test": "pnpm run test:types && pnpm run test:config && pnpm run test:fixtures && pnpm run test:rules && pnpm run test:mock && pnpm run typecheck",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:types": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/test-results/types.xml packages/public-types/test/*.test.ts",
+    "test:config": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/test-results/config.xml packages/config-schema/test/*.test.ts",
+    "test:fixtures": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/test-results/fixtures.xml packages/test-fixtures/test/*.test.ts",
+    "test:rules": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/test-results/rules.xml packages/rules-engine/test/*.test.ts",
+    "test:mock": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=artifacts/test-results/mock-commerce.xml examples/mock-commerce/test/*.test.ts",
+    "test:unit": "bash scripts/test-unit.sh",
+    "test:integration": "bash scripts/test-instrumented.sh",
+    "mock:install": "bash scripts/install-example.sh capacitor",
+    "mock:dev": "pnpm --filter @webby/mock-commerce dev --host 0.0.0.0",
+    "mock:build": "pnpm --filter @webby/mock-commerce build",
+    "mock:preview": "pnpm --filter @webby/mock-commerce preview --host 0.0.0.0",
+    "portfolio:dev": "pnpm --filter @webby/portfolio dev --host 0.0.0.0",
+    "portfolio:build": "pnpm --filter @webby/portfolio build",
+    "portfolio:preview": "pnpm --filter @webby/portfolio preview --host 0.0.0.0",
+    "dev": "pnpm portfolio:dev",
+    "dashboard:dev": "node scripts/phase-command.mjs dashboard",
+    "api:dev": "node scripts/phase-command.mjs api",
+    "report": "bash scripts/test-report",
+    "android:install": "bash scripts/install-example.sh native",
+    "examples:install": "bash scripts/install-example.sh all",
+    "capacitor:dev": "pnpm --filter @webby/capacitor-example sync"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,728 @@
+{
+  "schemaVersion": 1,
+  "defaultConfig": {
+    "defaultAction": "in_app",
+    "strictAllowlist": false,
+    "allowlist": [],
+    "blocklist": [],
+    "routingRules": []
+  },
+  "fixtures": [
+    {
+      "id": "spoof-suffix-exact-allowlist",
+      "url": "https://example.com.attacker.invalid/login",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["example.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["hostname-spoofing", "strict-allowlist"]
+    },
+    {
+      "id": "spoof-wildcard-boundary",
+      "url": "https://notexample.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["*.example.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["hostname-spoofing", "wildcard"]
+    },
+    {
+      "id": "userinfo-embedded-host",
+      "url": "https://example.com:443@attacker.invalid/",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["userinfo"]
+    },
+    {
+      "id": "userinfo-empty",
+      "url": "https://@example.com/",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["userinfo"]
+    },
+    {
+      "id": "idn-punycode-confusable",
+      "url": "https://xn--pple-43d.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["apple.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["idn", "punycode", "strict-allowlist"]
+    },
+    {
+      "id": "idn-unicode-confusable",
+      "url": "https://аpple.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["apple.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["idn", "unicode-confusable", "strict-allowlist"]
+    },
+    {
+      "id": "uppercase-trailing-dot-normalized",
+      "url": "HTTPS://EXAMPLE.COM./Path?x=1",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["example.com"]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "expectedNormalizedUrl": "https://example.com/Path?x=1",
+      "tags": ["uppercase", "trailing-dot", "normalization"]
+    },
+    {
+      "id": "https-default-port-canonical",
+      "url": "https://example.com:443/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["example.com"]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "expectedNormalizedUrl": "https://example.com/",
+      "tags": ["port", "normalization"]
+    },
+    {
+      "id": "https-nonstandard-port",
+      "url": "https://example.com:8443/",
+      "expectedAction": "block",
+      "expectedReason": "nonstandard_port",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["port"]
+    },
+    {
+      "id": "http-cleartext",
+      "url": "http://example.com/",
+      "expectedAction": "block",
+      "expectedReason": "cleartext_http",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["cleartext", "scheme"]
+    },
+    {
+      "id": "http-cleartext-uppercase",
+      "url": "HTTP://EXAMPLE.COM/",
+      "expectedAction": "block",
+      "expectedReason": "cleartext_http",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["cleartext", "uppercase"]
+    },
+    {
+      "id": "wildcard-subdomain-allowed",
+      "url": "https://news.example.com/article",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["*.example.com"]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "tags": ["wildcard", "strict-allowlist"]
+    },
+    {
+      "id": "wildcard-apex-not-allowed",
+      "url": "https://example.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["*.example.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["wildcard", "strict-allowlist", "apex"]
+    },
+    {
+      "id": "wildcard-lookalike-suffix",
+      "url": "https://badexample.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["*.example.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["wildcard", "hostname-spoofing"]
+    },
+    {
+      "id": "allowlist-config-normalization",
+      "url": "https://example.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["EXAMPLE.COM."]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "tags": ["uppercase", "trailing-dot", "allowlist"]
+    },
+    {
+      "id": "routing-path-in-app",
+      "url": "https://example.com/news/42",
+      "config": {
+        "defaultAction": "external",
+        "routingRules": [
+          {
+            "id": "news",
+            "host": "example.com",
+            "pathPrefix": "/news",
+            "action": "in_app"
+          }
+        ]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "routing_rule",
+      "tags": ["path-prefix", "routing"]
+    },
+    {
+      "id": "routing-path-block",
+      "url": "https://example.com/admin/users",
+      "config": {
+        "defaultAction": "external",
+        "routingRules": [
+          {
+            "id": "news",
+            "host": "example.com",
+            "pathPrefix": "/news",
+            "action": "in_app"
+          },
+          {
+            "id": "admin",
+            "host": "example.com",
+            "pathPrefix": "/admin",
+            "action": "block"
+          }
+        ]
+      },
+      "expectedAction": "block",
+      "expectedReason": "routing_rule",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["path-prefix", "routing", "block"]
+    },
+    {
+      "id": "routing-path-segment-boundary",
+      "url": "https://example.com/newsletter",
+      "config": {
+        "defaultAction": "external",
+        "routingRules": [
+          {
+            "id": "news",
+            "host": "example.com",
+            "pathPrefix": "/news",
+            "action": "in_app"
+          }
+        ]
+      },
+      "expectedAction": "external",
+      "expectedReason": "default_action",
+      "tags": ["path-prefix", "routing"]
+    },
+    {
+      "id": "routing-path-case-sensitive",
+      "url": "https://example.com/Admin",
+      "config": {
+        "defaultAction": "in_app",
+        "routingRules": [
+          {
+            "id": "admin",
+            "host": "example.com",
+            "pathPrefix": "/admin",
+            "action": "block"
+          }
+        ]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "tags": ["path-prefix", "routing", "case"]
+    },
+    {
+      "id": "routing-path-percent-decoded",
+      "url": "https://example.com/ad%6din",
+      "config": {
+        "defaultAction": "in_app",
+        "routingRules": [
+          {
+            "id": "admin",
+            "host": "example.com",
+            "pathPrefix": "/admin",
+            "action": "block"
+          }
+        ]
+      },
+      "expectedAction": "block",
+      "expectedReason": "routing_rule",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["path-prefix", "percent-encoding", "bypass"]
+    },
+    {
+      "id": "redirect-chain-allowed",
+      "url": "https://example.com/start",
+      "redirectTargets": [
+        "https://example.com/middle",
+        "https://example.com/end"
+      ],
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "expectedNormalizedUrl": "https://example.com/end",
+      "tags": ["redirect-chain"]
+    },
+    {
+      "id": "redirect-chain-blocked",
+      "url": "https://example.com/start",
+      "redirectTargets": ["https://attacker.invalid/final"],
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["example.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["redirect-chain", "strict-allowlist"]
+    },
+    {
+      "id": "redirect-chain-mandatory-auth",
+      "url": "https://example.com/start",
+      "redirectTargets": [
+        "https://accounts.google.com/o/oauth2/v2/auth?client_id=demo"
+      ],
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["redirect-chain", "google", "mandatory-auth"]
+    },
+    {
+      "id": "redirect-chain-external-scheme",
+      "url": "https://example.com/start",
+      "redirectTargets": ["tel:+15551234567"],
+      "expectedAction": "external",
+      "expectedReason": "special_scheme_handoff",
+      "tags": ["redirect-chain", "tel", "special-scheme"]
+    },
+    {
+      "id": "special-scheme-tel",
+      "url": "tel:+15551234567",
+      "expectedAction": "external",
+      "expectedReason": "special_scheme_handoff",
+      "expectedNormalizedUrl": "tel:+15551234567",
+      "tags": ["special-scheme", "tel"]
+    },
+    {
+      "id": "special-scheme-mailto",
+      "url": "mailto:user@example.com?subject=Hello%20Webby",
+      "expectedAction": "external",
+      "expectedReason": "special_scheme_handoff",
+      "tags": ["special-scheme", "mailto"]
+    },
+    {
+      "id": "special-scheme-sms",
+      "url": "sms:+15551234567?body=Hello",
+      "expectedAction": "external",
+      "expectedReason": "special_scheme_handoff",
+      "tags": ["special-scheme", "sms"]
+    },
+    {
+      "id": "special-scheme-mailto-empty",
+      "url": "mailto:",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["special-scheme", "mailto"]
+    },
+    {
+      "id": "special-scheme-tel-empty",
+      "url": "tel:",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["special-scheme", "tel"]
+    },
+    {
+      "id": "scheme-intent-blocked",
+      "url": "intent://scan/#Intent;scheme=zxing;end",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["special-scheme", "intent"]
+    },
+    {
+      "id": "scheme-file-blocked",
+      "url": "file:///etc/passwd",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["scheme", "file"]
+    },
+    {
+      "id": "scheme-javascript-blocked",
+      "url": "javascript:alert(1)",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["scheme", "javascript"]
+    },
+    {
+      "id": "scheme-data-blocked",
+      "url": "data:text/html,hello",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["scheme", "data"]
+    },
+    {
+      "id": "scheme-blob-blocked",
+      "url": "blob:https://example.com/uuid",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["scheme", "blob"]
+    },
+    {
+      "id": "scheme-about-blocked",
+      "url": "about:blank",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["scheme", "about"]
+    },
+    {
+      "id": "scheme-unknown-blocked",
+      "url": "myapp://open/path",
+      "expectedAction": "block",
+      "expectedReason": "unsupported_scheme",
+      "expectedErrorCode": "UNSUPPORTED_SCHEME",
+      "tags": ["scheme", "unknown"]
+    },
+    {
+      "id": "malformed-percent-escape",
+      "url": "https://example.com/%zz",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["malformed"]
+    },
+    {
+      "id": "malformed-missing-scheme",
+      "url": "example.com/path",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["malformed"]
+    },
+    {
+      "id": "malformed-missing-host",
+      "url": "https:///path",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["malformed"]
+    },
+    {
+      "id": "malformed-backslash-authority",
+      "url": "https:\\\\example.com\\path",
+      "expectedAction": "block",
+      "expectedReason": "invalid_url",
+      "expectedErrorCode": "INVALID_URL",
+      "tags": ["malformed"]
+    },
+    {
+      "id": "auth-google-oauth-precedence",
+      "url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=demo",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["accounts.google.com"]
+      },
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["google", "mandatory-auth", "conflict"]
+    },
+    {
+      "id": "auth-google-service-login",
+      "url": "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fexample.com",
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["google", "mandatory-auth"]
+    },
+    {
+      "id": "auth-apple-authorize",
+      "url": "https://appleid.apple.com/auth/authorize?client_id=demo",
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["apple", "mandatory-auth"]
+    },
+    {
+      "id": "auth-facebook-dialog",
+      "url": "https://www.facebook.com/dialog/oauth?client_id=demo",
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["facebook", "mandatory-auth"]
+    },
+    {
+      "id": "auth-facebook-versioned-dialog",
+      "url": "https://www.facebook.com/v19.0/dialog/oauth?client_id=demo",
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["facebook", "mandatory-auth"]
+    },
+    {
+      "id": "auth-facebook-login",
+      "url": "https://m.facebook.com/login.php",
+      "expectedAction": "system_auth",
+      "expectedReason": "mandatory_auth",
+      "tags": ["facebook", "mandatory-auth"]
+    },
+    {
+      "id": "auth-lookalike-not-mandatory",
+      "url": "https://accounts.google.com.attacker.invalid/o/oauth2/v2/auth",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["example.com"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["google", "hostname-spoofing", "strict-allowlist"]
+    },
+    {
+      "id": "auth-http-cleartext-wins",
+      "url": "http://accounts.google.com/o/oauth2/v2/auth",
+      "expectedAction": "block",
+      "expectedReason": "cleartext_http",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["google", "cleartext"]
+    },
+    {
+      "id": "strict-allowlist-empty",
+      "url": "https://example.com/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": []
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["strict-allowlist"]
+    },
+    {
+      "id": "blocklist-exact",
+      "url": "https://tracking.example/",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["tracking.example"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "blocklist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["blocklist"]
+    },
+    {
+      "id": "blocklist-exact-subdomain-not-matched",
+      "url": "https://a.tracking.example/",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["tracking.example"]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "tags": ["blocklist", "subdomain"]
+    },
+    {
+      "id": "blocklist-wildcard",
+      "url": "https://a.tracking.example/",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["*.tracking.example"]
+      },
+      "expectedAction": "block",
+      "expectedReason": "blocklist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["blocklist", "wildcard"]
+    },
+    {
+      "id": "blocklist-wildcard-apex-not-matched",
+      "url": "https://tracking.example/",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["*.tracking.example"]
+      },
+      "expectedAction": "in_app",
+      "expectedReason": "default_action",
+      "tags": ["blocklist", "wildcard", "apex"]
+    },
+    {
+      "id": "blocklist-config-normalization",
+      "url": "https://TRACKING.EXAMPLE./",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["tracking.example."]
+      },
+      "expectedAction": "block",
+      "expectedReason": "blocklist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["blocklist", "uppercase", "trailing-dot"]
+    },
+    {
+      "id": "default-action-ask",
+      "url": "https://example.com/",
+      "config": {
+        "defaultAction": "ask"
+      },
+      "expectedAction": "ask",
+      "expectedReason": "default_action",
+      "tags": ["default-action"]
+    },
+    {
+      "id": "default-action-external",
+      "url": "https://example.com/",
+      "config": {
+        "defaultAction": "external"
+      },
+      "expectedAction": "external",
+      "expectedReason": "default_action",
+      "tags": ["default-action"]
+    },
+    {
+      "id": "default-action-block",
+      "url": "https://example.com/",
+      "config": {
+        "defaultAction": "block"
+      },
+      "expectedAction": "block",
+      "expectedReason": "default_action",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["default-action"]
+    },
+    {
+      "id": "conflict-blocklist-over-routing",
+      "url": "https://example.com/admin",
+      "config": {
+        "defaultAction": "in_app",
+        "blocklist": ["example.com"],
+        "routingRules": [
+          {
+            "id": "admin-in-app",
+            "host": "example.com",
+            "pathPrefix": "/admin",
+            "action": "in_app"
+          }
+        ]
+      },
+      "expectedAction": "block",
+      "expectedReason": "blocklist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["conflict", "blocklist", "routing"]
+    },
+    {
+      "id": "conflict-strict-allowlist-over-routing",
+      "url": "https://other.example/",
+      "config": {
+        "defaultAction": "in_app",
+        "strictAllowlist": true,
+        "allowlist": ["example.com"],
+        "routingRules": [
+          {
+            "id": "other-in-app",
+            "host": "other.example",
+            "action": "in_app"
+          }
+        ]
+      },
+      "expectedAction": "block",
+      "expectedReason": "strict_allowlist",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["conflict", "strict-allowlist", "routing"]
+    },
+    {
+      "id": "conflict-routing-block-wins",
+      "url": "https://example.com/private/data",
+      "config": {
+        "defaultAction": "external",
+        "routingRules": [
+          {
+            "id": "private-in-app",
+            "host": "example.com",
+            "pathPrefix": "/private",
+            "action": "in_app"
+          },
+          {
+            "id": "private-block",
+            "host": "example.com",
+            "pathPrefix": "/private",
+            "action": "block"
+          }
+        ]
+      },
+      "expectedAction": "block",
+      "expectedReason": "routing_rule",
+      "expectedErrorCode": "BLOCKED_BY_POLICY",
+      "tags": ["conflict", "routing", "block"]
+    },
+    {
+      "id": "conflict-routing-ask-over-external",
+      "url": "https://ask.example/path",
+      "config": {
+        "defaultAction": "in_app",
+        "routingRules": [
+          {
+            "id": "ask-rule",
+            "host": "ask.example",
+            "action": "ask"
+          },
+          {
+            "id": "external-rule",
+            "host": "ask.example",
+            "action": "external"
+          }
+        ]
+      },
+      "expectedAction": "ask",
+      "expectedReason": "routing_rule",
+      "tags": ["conflict", "routing", "ask"]
+    },
+    {
+      "id": "conflict-routing-system-auth-over-external",
+      "url": "https://custom-auth.example/login",
+      "config": {
+        "defaultAction": "in_app",
+        "routingRules": [
+          {
+            "id": "custom-auth",
+            "host": "custom-auth.example",
+            "pathPrefix": "/login",
+            "action": "system_auth"
+          },
+          {
+            "id": "custom-external",
+            "host": "custom-auth.example",
+            "pathPrefix": "/login",
+            "action": "external"
+          }
+        ]
+      },
+      "expectedAction": "system_auth",
+      "expectedReason": "routing_rule",
+      "tags": ["conflict", "routing", "system-auth"]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@webby/rules-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference URL policy engine for Webby.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p ../../tsconfig.json"
+  },
+  "dependencies": {
+    "@webby/public-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@webby/test-fixtures": "workspace:*"
+  }
+}
