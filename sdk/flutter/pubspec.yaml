@@ -8,3 +8,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.webby.flutter
+        pluginClass: WebbyPlugin

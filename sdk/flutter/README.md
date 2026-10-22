@@ -1,6 +1,6 @@
 # Webby SDK — Flutter
 
-**Status:** Android platform-channel API and host registration implemented; runtime adapter/E2E coverage remains.
+**Status:** Android platform-channel API and reusable Flutter plugin registration implemented; runtime adapter/E2E coverage remains.
 
 Thin Dart API and platform channels over the Android and iOS cores.
 
@@ -20,5 +20,5 @@ await webby.init(appKey: 'public-app-key');
 final result = await webby.open('https://example.com/');
 ```
 
-The current Android host registration is in
-`examples/flutter-app/android/app/src/main/kotlin/com/webby/flutterexample/MainActivity.kt`.
+The reusable Android plugin registration is in `android/src/main/kotlin/com/webby/flutter/WebbyPlugin.kt`.
+The example app retains a direct registration path for its host-specific demo UI.

@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.webby.flutter'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin { jvmToolchain(17) }
+
+dependencies {
+    implementation project(':webby-android')
+    def properties = new Properties()
+    def localProperties = rootProject.file('local.properties')
+    if (localProperties.exists()) {
+        localProperties.withInputStream { properties.load(it) }
+        def flutterSdk = properties.getProperty('flutter.sdk')
+        if (flutterSdk != null) {
+            compileOnly files("${flutterSdk}/bin/cache/artifacts/engine/android-x64/flutter.jar")
+        }
+    }
+}
