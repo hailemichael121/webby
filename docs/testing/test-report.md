@@ -197,19 +197,19 @@ What is needed: a connected physical Android phone with animations enabled, a Ma
 |---|---|---|
 | iOS Phase 0 prototype | UNVERIFIED | macOS/Xcode unavailable |
 | Physical frame rate, jank, battery, thermal | UNVERIFIED | Connect the product owner’s Android phone and implement the benchmark module |
-| Process death and renderer crash | UNVERIFIED | Not covered by the current instrumented suite |
-| SSL, popup, download, and permission policy | UNVERIFIED | Local test pages and instrumented cases not implemented |
+| Process death and renderer crash | UNVERIFIED | Renderer-crash handling is implemented; process-death and hostile-page instrumentation are still missing |
+| SSL, popup, download, and permission policy | UNVERIFIED | SSL/popup/permission boundaries are implemented; local hostile-page and download instrumentation is still missing |
 | Mandatory auth system session | UNVERIFIED | Kotlin policy routes to `system_auth`; the actual official auth session and `onAuthReturn` flow are not implemented |
 | Remote configuration precedence, signing, and rollback | UNVERIFIED | Local config validation exists; remote transport and precedence are Phase 2 |
-| Public `Webby` Android implementation and production WebView controller | UNVERIFIED | Interface exists in `webby-runtime`; demo still owns the WebView/UI |
+| Public `Webby` Android implementation and production WebView controller | UNVERIFIED | Public Android facade, policy-aware controller, compact surface, lifecycle, teardown, and error paths exist; toolbar, host snapshot implementations, and full production UX evidence remain |
 | TalkBack manual pass and large-font suite | UNVERIFIED | Current accessibility checks are automated view checks only |
 | CI matrix execution | UNVERIFIED | Workflow has not run on GitHub |
-| Production adapters | UNVERIFIED | Flutter/React Native/Capacitor examples are demos, not adapters |
+| Production adapters | UNVERIFIED | Reusable React Native, Flutter, and Capacitor Android packages and native registrations exist; runtime integration, host UX, and device performance evidence remain |
 | Dashboard, signing, rollback, analytics | UNVERIFIED | Phase 2/5 not started |
 
 ## Recommended next test work
 
-1. Extract the demo's WebView/UI/state machine into the public SDK and add the remaining Phase 1B security, lifecycle, and process-death coverage.
+1. Finish the public SDK toolbar/host snapshot UX and add the remaining Phase 1B security, lifecycle, and process-death coverage.
 2. Add process-death, renderer-crash, SSL-error, popup, download, and permission tests.
 3. Implement the Macrobenchmark/Perfetto module and capture a named physical phone.
 4. Run the GitHub Actions workflow and record its actual result.
