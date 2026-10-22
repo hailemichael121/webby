@@ -126,7 +126,7 @@ cd examples/native-android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Result: `PASS` 12 / 12, 0 failures, 0 skipped, 359 s on `AppSnap_Pixel(AVD) - 16` after the runtime integration.
+Result: `PASS` 12 / 12, 0 failures, 0 skipped, 5m12s on `AppSnap_Pixel(AVD) - 16` after the runtime integration.
 
 | Suite | Tests | Coverage |
 |---|---:|---|
