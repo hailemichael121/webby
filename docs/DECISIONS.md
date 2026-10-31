@@ -85,3 +85,9 @@ Record every non-trivial product, architecture, security, dependency, or design 
 - Reason: The installed Android SDK has no `platforms;android-37` package, so the build failed with `Failed to find package 'platforms;android-37'`; API 36 is installed and sufficient for the demo.
 - Alternatives considered: Download API 37 (unavailable in this environment); lower target SDK without checking the RN template. Both were rejected.
 - Impact / follow-up: Revisit when API 37 is available and the RN toolchain requires it. This decision is limited to the demo app.
+
+### 2026-10-22 — Add a pure JVM `webby-runtime` beside `webby-core`
+- Decision: Add `sdk/android/webby-runtime` as a pure JVM module for local schemaVersion 1 config validation, timer accounting, typed events, session results, and the public `Webby` interface contract. Integrate it into `examples/native-android` through the demo config asset and `SessionController`.
+- Reason: Config, timing, events, and result invariants are security- and measurement-sensitive and must be testable without an emulator. Keeping them separate from the policy core avoids conflating URL decisions with session behavior and gives the future Android SDK a stable contract.
+- Alternatives considered: Put config/timer/events into `webby-core`; implement them directly in the demo. Both were rejected because they would merge unrelated responsibilities or leave the behavior untestable as a reusable unit.
+- Impact / follow-up: Local config validation is implemented, but remote precedence, signing, consent, and source reporting remain Phase 2. The `Webby` interface has no Android/WebView implementation yet; the demo still owns the WebView and UI until extraction is complete.

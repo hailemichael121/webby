@@ -76,6 +76,7 @@ class AndroidWebby(
         controller.configure(
             policy = com.webby.core.PolicyEngine(config.toPolicyConfig()),
             timerConfig = config.timer,
+            gadgetConfig = config.gadget,
         )
     }
 

@@ -1,6 +1,6 @@
 # API Documentation
 
-**Status:** Phase 1A TypeScript reference contract is in [contract.md](contract.md). Native parity remains unverified. The source of truth is `packages/public-types` plus the reference engine and fixtures.
+**Status:** Phase 1A TypeScript reference contract is in [contract.md](contract.md). Kotlin URL-policy parity passes 62/62 fixtures, and a Kotlin interface contract exists in `webby-runtime`, but no native `Webby` implementation or Android WebView controller is complete. The source of truth is `packages/public-types` plus the reference engine and fixtures.
 
 Contents:
 

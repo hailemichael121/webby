@@ -1,6 +1,8 @@
 package com.webby.phase0
 
 import android.content.pm.ActivityInfo
+import android.os.SystemClock
+import android.view.Surface
 import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -19,6 +21,7 @@ import org.hamcrest.Matchers.anything
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,23 +108,50 @@ class Phase0SmokeTest {
     }
 
     @Test
+    fun timerCompletesAndProducesTimedSessionResult() {
+        Phase0DebugHooks.setNowMillis(1_000L)
+        openLink(0)
+        awaitTransition("expanded")
+        onView(withId(R.id.browser_timer)).check(matches(isDisplayed()))
+
+        Phase0DebugHooks.setNowMillis(12_000L)
+        assertTrue(
+            "timer should complete after the fake clock advances",
+            Phase0DebugHooks.waitForEvent("timer_completed", 5_000L),
+        )
+
+        onView(withId(R.id.browser_close)).perform(click())
+        awaitTransition("idle")
+
+        val result = Phase0DebugHooks.eventsNamed("session_end").last()
+        assertEquals("true", result.fields["completed"])
+        assertEquals("10", result.fields["secondsRequired"])
+        assertTrue(
+            "elapsed qualifying time must reach the requirement",
+            (result.fields["secondsSpent"]?.toIntOrNull() ?: 0) >= 10,
+        )
+    }
+
+    @Test
     fun rotationAndBackgroundingPreserveTheExpandedSession() {
         openLink(0)
         awaitTransition("expanded")
 
         scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        awaitRotation(Surface.ROTATION_90)
         onView(withId(R.id.browser_toolbar)).check(matches(isDisplayed()))
         onView(withId(R.id.browser_webview)).check(matches(isDisplayed()))
 
         scenario.moveToState(Lifecycle.State.CREATED)
         scenario.moveToState(Lifecycle.State.RESUMED)
+        awaitRotation(Surface.ROTATION_90)
         onView(withId(R.id.browser_toolbar)).check(matches(isDisplayed()))
         assertEquals("expanded", Phase0DebugHooks.currentState())
 
-        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         onView(withId(R.id.browser_close)).check(matches(isDisplayed()))
         onView(withId(R.id.browser_close)).perform(click())
         awaitTransition("idle")
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
 
     @Test
@@ -156,6 +186,18 @@ class Phase0SmokeTest {
             Phase0DebugHooks.waitForTransition(state, 15_000L),
         )
         device.waitForIdle()
+    }
+
+    private fun awaitRotation(expected: Int) {
+        val deadline = SystemClock.uptimeMillis() + 10_000L
+        while (device.displayRotation != expected) {
+            if (SystemClock.uptimeMillis() >= deadline) {
+                fail("Timed out waiting for display rotation=$expected; actual=${device.displayRotation}")
+            }
+            device.waitForIdle(50L)
+        }
+        device.waitForIdle()
+        device.waitForWindowUpdate(null, 5_000L)
     }
 
     private fun setAnimationScales(value: Float) {

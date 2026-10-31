@@ -9,7 +9,8 @@ pnpm test
 
 cd "$ROOT/examples/native-android"
 rm -rf app/build/test-results/testDebugUnitTest
-./gradlew :webby-core:test :app:testDebugUnitTest
+rm -rf ../../sdk/android/webby-runtime/build/test-results/test
+./gradlew :webby-core:test :webby-runtime:test :app:testDebugUnitTest
 
 echo
 echo "Unit suites passed."

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "environment": "development",
+  "rules": {
+    "defaultAction": "in_app",
+    "strictAllowlist": true,
+    "allowlist": [
+      "example.com",
+      "www.example.com",
+      "example.org",
+      "www.example.org"
+    ],
+    "blocklist": [
+      "webby.test",
+      "*.webby.test"
+    ],
+    "routingRules": []
+  },
+  "theme": {
+    "mode": "dark",
+    "preset": "webby",
+    "accent": "#8B84FF",
+    "cornerRadius": 24,
+    "glassIntensity": 0.72
+  },
+  "timer": {
+    "mode": "active_visible",
+    "requiredSeconds": 10,
+    "pauseWhenMinimized": true,
+    "pauseWhenLoading": true
+  }
+}

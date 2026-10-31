@@ -87,7 +87,7 @@ jobs:
       - uses: android-actions/setup-android@v3
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :webby-core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - run: ./gradlew :webby-core:test :webby-runtime:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
       - name: Upload Android reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -98,6 +98,8 @@ jobs:
             examples/native-android/app/build/test-results/
             sdk/android/webby-core/build/reports/
             sdk/android/webby-core/build/test-results/
+            sdk/android/webby-runtime/build/reports/
+            sdk/android/webby-runtime/build/test-results/
           if-no-files-found: warn
 
   android-instrumented:

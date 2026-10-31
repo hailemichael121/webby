@@ -23,6 +23,11 @@ GROUPS = (
         "*.xml",
     ),
     (
+        "Android runtime JVM",
+        ROOT / "sdk" / "android" / "webby-runtime" / "build" / "test-results" / "test",
+        "*.xml",
+    ),
+    (
         "Android app JVM",
         ROOT / "examples" / "native-android" / "app" / "build" / "test-results" / "testDebugUnitTest",
         "*.xml",

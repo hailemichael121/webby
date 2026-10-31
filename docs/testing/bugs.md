@@ -37,6 +37,17 @@ Real bugs found by testing or validation. Each entry includes reproduction, seve
 - **Verification:** Top snap screenshot showed the gadget below the toolbar.
 - **Follow-up:** Add an insets test on small/large screens and with the keyboard open, plus a golden for the top-right parked state.
 
+## BUG-0005 — Rotation smoke test clicked before the window was touchable
+
+- **Severity:** Low (test harness; no product behavior defect)
+- **Status:** Fixed; no separate regression test is needed because the smoke test itself is the regression
+- **Found:** 2026-10-22, Android emulator
+- **Symptom:** `rotationAndBackgroundingPreserveTheExpandedSession` timed out waiting for `idle` after clicking `browser_close`; transition logs stayed at `expanded`.
+- **Reproduction:** Run the test repeatedly on the API 36 emulator after the timer integration.
+- **Cause:** Espresso injected the close click while the window was still rotating after resume. `InputDispatcher` logged `No new touched window at (2325.5, 147.5)` and dropped the event. A failed injection also left a stale pointer down on the emulator, which made every later click fail until reboot.
+- **Fix:** Wait for the expected display rotation and a window update before clicking, and close while still in landscape before restoring orientation.
+- **Verification:** The isolated test and the full 12-test instrumented suite pass on `AppSnap_Pixel(AVD) - 16`. The emulator was rebooted once to clear the stale injected pointer.
+
 ## Test-process findings (not product bugs)
 
 - An upward swipe was initially reported as a failed top snap because it occurred while the page was still `LOADING` and therefore produced no `dragging` log. The correct fix was the interaction gating in BUG-0002, not a snap-coordinate change. A final-position update on `ACTION_UP` was also added as defensive input handling.

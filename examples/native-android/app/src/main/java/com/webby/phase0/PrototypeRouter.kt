@@ -1,8 +1,10 @@
 package com.webby.phase0
 
-import com.webby.core.PolicyConfig
 import com.webby.core.PolicyEngine
 import com.webby.core.WebbyAction
+import com.webby.sdk.config.SAFE_DEFAULT_CONFIG
+import com.webby.sdk.config.TimerConfig
+import com.webby.sdk.config.WebbyConfig
 
 enum class RouteAction {
     IN_APP,
@@ -19,25 +21,35 @@ data class RouteDecision(
 )
 
 object PrototypeRouter {
-    private val engine = PolicyEngine(
-        PolicyConfig(
-            defaultAction = WebbyAction.IN_APP,
-            strictAllowlist = true,
-            allowlist = listOf(
-                "example.com",
-                "www.example.com",
-                "example.org",
-                "www.example.org",
-            ),
-            blocklist = listOf(
-                "webby.test",
-                "*.webby.test",
-            ),
-        ),
-    )
+    private val lock = Any()
+
+    @Volatile
+    private var engine = PolicyEngine(SAFE_DEFAULT_CONFIG.toPolicyConfig())
+
+    @Volatile
+    private var timer = SAFE_DEFAULT_CONFIG.timer
+
+    fun configure(config: WebbyConfig) {
+        synchronized(lock) {
+            engine = PolicyEngine(config.toPolicyConfig())
+            timer = config.timer
+        }
+    }
+
+    fun timerConfig(): TimerConfig = timer
 
     fun evaluate(rawUrl: String): RouteDecision {
-        val decision = engine.evaluate(rawUrl)
+        return toRouteDecision(engine.evaluate(rawUrl), rawUrl)
+    }
+
+    fun evaluateCore(rawUrl: String) = engine.evaluate(rawUrl)
+
+    fun policyEngine(): PolicyEngine = engine
+
+    private fun toRouteDecision(
+        decision: com.webby.core.PolicyDecision,
+        rawUrl: String? = null,
+    ): RouteDecision {
         val action = when (decision.action) {
             WebbyAction.IN_APP -> RouteAction.IN_APP
             WebbyAction.BLOCK -> RouteAction.BLOCKED

@@ -1,11 +1,22 @@
 package com.webby.phase0
 
+import com.webby.sdk.config.ConfigLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class PrototypeRouterTest {
+
+    @Before
+    fun configureDemoPolicy() {
+        val json = File("src/main/assets/webby-config.json").readText()
+        val config = ConfigLoader.parseConfigOrFallback(json)
+        assertTrue(config.errors.toString(), !config.usedFallback)
+        PrototypeRouter.configure(config.config)
+    }
 
     @Test
     fun allowedHttpsDestinationsStayInApp() {

@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
@@ -14,6 +16,12 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.webby.sdk.SessionTimer
+import com.webby.sdk.SessionTimerSnapshot
+import com.webby.sdk.WebbyClock
+import com.webby.sdk.WebbyCloseReason
+import com.webby.sdk.WebbySessionResult
+import com.webby.sdk.config.TimerConfig
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
@@ -29,11 +37,13 @@ class SessionController(
     private val stateLabel: TextView,
     private val sessionLabel: TextView,
     private val hostLifecycle: HostLifecycle,
+    private val timerConfig: TimerConfig,
 ) {
     private val stateMachine = BrowserStateMachine(::handleTransition)
     private val gadget = GadgetView(activity)
     private val compactPill: View
     private val compactDomain: TextView
+    private val compactTimer: TextView
 
     private var panel: BrowserPanel? = null
     private var insets = WindowInsetsPx()
@@ -43,10 +53,27 @@ class SessionController(
     private var pendingCloseReason: SessionCloseReason? = null
     private var sessionStartedAt = 0L
     private var hostRestoreDone = true
+    private var activityResumed = true
+    private var timerCompleted = false
+    private var lastTimerSecond = -1
     private var uiGeneration = 0
     private var isDestroyed = false
     private var blockedDialog: AlertDialog? = null
     private var askDialog: AlertDialog? = null
+    private val timerClock = WebbyClock {
+        TestHookBridge.nowMillis() ?: SystemClock.elapsedRealtime()
+    }
+    private var timer = SessionTimer(timerConfig.requiredSeconds, timerClock)
+    private val timerHandler = Handler(Looper.getMainLooper())
+    private val timerTickRunnable = object : Runnable {
+        override fun run() {
+            if (isDestroyed) return
+            publishTimerTick()
+            if (sessionId != null) {
+                timerHandler.postDelayed(this, TIMER_TICK_MILLIS)
+            }
+        }
+    }
 
     private val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
         if (!isDestroyed) updateAnchoredViews()
@@ -85,6 +112,7 @@ class SessionController(
 
         compactPill = LayoutInflater.from(activity).inflate(R.layout.view_compact_pill, root, false)
         compactDomain = compactPill.findViewById(R.id.compact_domain)
+        compactTimer = compactPill.findViewById(R.id.compact_timer)
         root.addView(
             compactPill,
             FrameLayout.LayoutParams(
@@ -328,12 +356,15 @@ class SessionController(
     }
 
     fun onActivityPaused() {
+        activityResumed = false
         if (stateMachine.state != BrowserState.COMPACT) {
             panel?.onPause()
         }
+        refreshTimer()
     }
 
     fun onActivityResumed() {
+        activityResumed = true
         if (stateMachine.state == BrowserState.EXPANDED ||
             stateMachine.state == BrowserState.LOADING ||
             stateMachine.state == BrowserState.ERROR ||
@@ -341,6 +372,7 @@ class SessionController(
         ) {
             panel?.onResume()
         }
+        refreshTimer()
     }
 
     fun onConfigurationChanged() {
@@ -363,6 +395,8 @@ class SessionController(
         if (isDestroyed) return
         isDestroyed = true
         uiGeneration++
+        timerHandler.removeCallbacks(timerTickRunnable)
+        timer.stop()
         blockedDialog?.dismiss()
         blockedDialog = null
         root.removeOnLayoutChangeListener(layoutListener)
@@ -405,6 +439,7 @@ class SessionController(
         sessionId = UUID.randomUUID().toString()
         browserUrl = url
         sessionStartedAt = clockMillis()
+        resetTimer()
         val snapshot = HostSnapshot.capture(hostContent)
         TestHookBridge.event(
             "session_start",
@@ -458,6 +493,8 @@ class SessionController(
         } else {
             Log.e(Phase0Log.TAG, "failed to enter LOADING from ${stateMachine.state}")
         }
+        timerHandler.removeCallbacks(timerTickRunnable)
+        timerHandler.post(timerTickRunnable)
     }
 
     private val browserCallbacks = object : BrowserPanel.Callbacks {
@@ -536,24 +573,41 @@ class SessionController(
         setHostAccessible(true)
 
         val id = sessionId ?: "unknown"
-        val reason = pendingCloseReason ?: SessionCloseReason.CLOSED_BY_USER
-        val result = Phase0SessionResult(id, browserUrl ?: "", reason)
+        timer.stop()
+        val snapshot = timer.snapshot()
+        val reason = (pendingCloseReason ?: SessionCloseReason.CLOSED_BY_USER).toWebbyCloseReason()
+        val resultReason = if (snapshot.completed && reason == WebbyCloseReason.CLOSED_BY_USER) {
+            WebbyCloseReason.COMPLETED
+        } else {
+            reason
+        }
+        val result = WebbySessionResult.closed(
+            sessionId = id,
+            url = browserUrl ?: "",
+            timer = snapshot,
+            reason = resultReason,
+        )
         TestHookBridge.event(
             "session_end",
             mapOf(
                 "sessionId" to result.sessionId,
                 "host" to displayDomain(result.url),
-                "reason" to result.reason.name.lowercase(Locale.ROOT),
+                "reason" to result.reason.wire,
                 "durationMs" to elapsed().toString(),
+                "secondsSpent" to result.secondsSpent.toString(),
+                "secondsRequired" to result.secondsRequired.toString(),
+                "completed" to result.completed.toString(),
             ),
         )
         Log.i(
             Phase0Log.TAG,
-            "session_end id=${result.sessionId} host=${displayDomain(result.url)} reason=${result.reason.name.lowercase(Locale.ROOT)} durationMs=${elapsed()}",
+            "session_end id=${result.sessionId} host=${displayDomain(result.url)} reason=${result.reason.wire} durationMs=${elapsed()} seconds=${result.secondsSpent}/${result.secondsRequired} completed=${result.completed}",
         )
         sessionLabel.text = activity.getString(
             R.string.host_session_format,
-            result.reason.name.lowercase(Locale.ROOT),
+            result.reason.wire,
+            result.secondsSpent,
+            result.secondsRequired,
         )
         sessionLabel.visibility = View.VISIBLE
 
@@ -752,5 +806,100 @@ class SessionController(
         )
         gadget.isEnabled = to.allowsGadgetInput()
         stateLabel.text = activity.getString(R.string.state_format, stateMachine.state.displayName())
+        refreshTimer()
+        publishTimerTick()
+    }
+
+    private fun resetTimer() {
+        timer.stop()
+        timer = SessionTimer(timerConfig.requiredSeconds, timerClock)
+        timerCompleted = false
+        lastTimerSecond = -1
+    }
+
+    private fun refreshTimer() {
+        if (sessionId == null) {
+            timer.stop()
+            return
+        }
+        val qualifies = activityResumed && when (stateMachine.state) {
+            BrowserState.EXPANDED,
+            BrowserState.DRAGGING,
+            -> true
+            BrowserState.OPENING,
+            BrowserState.LOADING,
+            -> !timerConfig.pauseWhenLoading
+            BrowserState.COMPACT -> !timerConfig.pauseWhenMinimized
+            BrowserState.IDLE,
+            BrowserState.EVALUATING,
+            BrowserState.BLOCKED,
+            BrowserState.EXTERNAL,
+            BrowserState.ERROR,
+            BrowserState.CLOSING,
+            -> false
+        }
+        timer.setRunning(qualifies)
+    }
+
+    private fun publishTimerTick() {
+        if (sessionId == null) return
+        val snapshot = timer.snapshot()
+        updateTimerViews(snapshot)
+        if (snapshot.completed && !timerCompleted) {
+            timerCompleted = true
+            TestHookBridge.event(
+                "timer_completed",
+                mapOf(
+                    "secondsSpent" to snapshot.secondsSpent.toString(),
+                    "secondsRequired" to snapshot.secondsRequired.toString(),
+                ),
+            )
+            Log.i(Phase0Log.TAG, "timer_completed seconds=${snapshot.secondsSpent}")
+            return
+        }
+        if (snapshot.secondsSpent != lastTimerSecond) {
+            lastTimerSecond = snapshot.secondsSpent
+            TestHookBridge.event(
+                "timer_tick",
+                mapOf(
+                    "secondsSpent" to snapshot.secondsSpent.toString(),
+                    "secondsRequired" to snapshot.secondsRequired.toString(),
+                    "paused" to snapshot.paused.toString(),
+                ),
+            )
+        }
+    }
+
+    private fun updateTimerViews(snapshot: SessionTimerSnapshot) {
+        val label = formatTimer(snapshot)
+        val description = activity.getString(
+            R.string.timer_description,
+            snapshot.secondsSpent,
+            snapshot.secondsRequired,
+        )
+        panel?.setTimer(label, description, snapshot.completed)
+        compactTimer.text = label
+        compactTimer.contentDescription = description
+    }
+
+    private fun formatTimer(snapshot: SessionTimerSnapshot): String {
+        val minutes = snapshot.secondsSpent / 60
+        val seconds = snapshot.secondsSpent % 60
+        return activity.getString(R.string.timer_format, minutes, seconds)
+    }
+
+    private fun SessionCloseReason.toWebbyCloseReason(): WebbyCloseReason {
+        return when (this) {
+            SessionCloseReason.CLOSED_BY_USER -> WebbyCloseReason.CLOSED_BY_USER
+            SessionCloseReason.CLOSED_BY_APP -> WebbyCloseReason.CLOSED_BY_APP
+            SessionCloseReason.ERROR -> WebbyCloseReason.ERROR
+            SessionCloseReason.BLOCKED -> WebbyCloseReason.BLOCKED
+            SessionCloseReason.HANDED_OFF_EXTERNAL -> WebbyCloseReason.HANDED_OFF_EXTERNAL
+            SessionCloseReason.HANDED_OFF_AUTH -> WebbyCloseReason.HANDED_OFF_AUTH
+        }
+    }
+
+    private companion object {
+        const val TIMER_TICK_MILLIS = 500L
     }
 }

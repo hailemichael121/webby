@@ -23,8 +23,8 @@ Every result is one of:
 |---|---|---|
 | 0 Android | Functional emulator validation, state logs, Phase 0 report, physical frame rate explicitly UNVERIFIED | Functionally verified; JVM and instrumented suites exist; physical evidence still UNVERIFIED |
 | 0 iOS | Same functional, snapshot, lifecycle, and performance evidence on iOS | UNVERIFIED — requires macOS/Xcode |
-| 1A Contracts | Fixture parity, URL parser fuzz/property tests, mandatory auth-policy invariants, schema/config validation | TypeScript and Kotlin fixture parity PASS; Kotlin config validation not implemented |
-| 1B Android MVP | Unit, instrumented E2E, animation/UX, memory, stress, accessibility, lifecycle, security | In progress; policy core integrated, public SDK/config/UI/timer incomplete |
+| 1A Contracts | Fixture parity, URL parser fuzz/property tests, mandatory auth-policy invariants, schema/config validation | TypeScript and Kotlin fixture parity PASS; local Kotlin config validation PASS; remote precedence/signing not implemented |
+| 1B Android MVP | Unit, instrumented E2E, animation/UX, memory, stress, accessibility, lifecycle, security | In progress; policy, local config, timer/events/results integrated; public SDK/WebView/UI and physical evidence incomplete |
 | 1C Gallery | Visual regression and accessibility coverage for every state | Not started |
 | 1D Demo store | Adapter contracts, local test sites, redirect/auth/network chaos | Mock store and framework host shells exist; adapter/chaos coverage not implemented |
 | 2 Cloud/dashboard | API contracts, signatures, rollback, precedence, offline fallback, dashboard E2E | Not started |
@@ -96,22 +96,24 @@ The scripts exist. `test-all.sh` remains the intended phase-gate command; its fu
 
 ### 4.3 Timer engine
 
-`TODO(webby)` Build with the Phase 1B timer. Test with the fake clock:
+Implemented in `webby-runtime` and integrated into the native demo. Tests use a fake clock:
 
-- counts only in qualifying states; pauses on minimize, background, screen lock, loading, offline, and error;
-- resumes once and correctly; completion fires exactly once;
+- counts only in qualifying states; pauses on minimize, background, loading, and while not resumed;
+- resumes without double-counting; completion fires exactly once;
 - `secondsSpent` never exceeds wall time; no long-run drift;
 - results never include page content;
 - external/system-auth handoff returns `completed=false`, zero seconds, and no timer.
 
+Screen-lock/offline-specific pause coverage and long-run soak tests remain `TODO(webby)` before Phase 1B closes. The instrumented timer test verifies completion through the demo.
+
 ### 4.4 Config and result contracts
 
-`TODO(webby)` Add in Phase 1A/1B:
+Local schemaVersion 1 config validation and result/handoff invariants are implemented and tested in `webby-runtime`. Remaining work:
 
-- schema validation; unknown security-sensitive values rejected; invalid config falls back safely;
-- precedence and effective-value source reporting;
-- `onAuthReturn(callbackUrl)` delivers only the callback URL; tokens never enter the SDK;
-- event dedupe/idempotency and close idempotency.
+- remote precedence and effective-value source reporting (Phase 2);
+- signing and rollback (Phase 2);
+- `onAuthReturn(callbackUrl)` delivery and token isolation in an Android implementation;
+- event dedupe/idempotency across process boundaries.
 
 ## 5. Instrumented and E2E suites
 
@@ -229,3 +231,69 @@ Not yet verified:
 - host list scroll/selection restoration with real scrolling data;
 - popup/download/permission/cookie-isolation policy;
 - iOS behavior.
+
+## 11. Android and framework completion plan (iOS excluded)
+
+This is the active delivery plan for the current product request. iOS remains
+outside this effort and must continue to be reported as `UNVERIFIED`; no iOS
+implementation or validation is implied by completion of these gates.
+
+### Gate A — Android production SDK extraction
+
+Move the browser controller, explicit state machine, gadget interaction,
+configuration loading, timer, event bus, and session results out of the demo
+package into `sdk/android`. The Android SDK must own all WebView navigation and
+security decisions. The demo becomes a host that supplies its compact surface
+and lifecycle callbacks.
+
+Required evidence: JVM policy/runtime tests, Android unit tests, instrumented
+navigation and lifecycle tests, accessibility checks, teardown/leak checks,
+and golden coverage for every user-visible state. No demo-owned security path
+may remain when this gate closes.
+
+### Gate B — Android security and lifecycle hardening
+
+Cover mandatory authentication handoff, unsafe schemes, redirects,
+certificate errors, popups, downloads, permissions, cleartext refusal, offline
+errors, renderer failure, process death, rotation, background/foreground, and
+session cleanup. Add regression entries for every discovered defect.
+
+Required evidence: named failure messages for each policy rule, no credential
+or page-content logging, deterministic fake-clock tests, and instrumented
+tests that prove WebView teardown and listener cancellation.
+
+### Gate C — Android UX and device evidence
+
+Add reduced-motion behavior, large text, TalkBack labels and actions, contrast
+checks, insets/cutouts/keyboard coverage, screenshot goldens, Macrobenchmark
+frame metrics, and 200-cycle memory evidence. Emulator results remain useful
+for functional coverage but never satisfy physical-device performance claims.
+
+Required evidence: device model, Android version, refresh rate, traces, and
+the exact command/output recorded in `test-report.md`.
+
+### Gate D — Thin production adapters
+
+Implement React Native, Flutter, and Capacitor APIs as call/event bridges to
+the Android SDK. They must contain no URL rules, WebView policy, timer, or
+gesture logic. Each adapter gets typed models, lifecycle forwarding, explicit
+unsupported-platform errors, install smoke tests, and contract tests against
+the shared public types. The existing example apps remain demos until they
+consume these bridges.
+
+### Gate E — Cross-platform release readiness (Android scope)
+
+Run the complete TypeScript, JVM, Android unit/instrumented, adapter, stress,
+memory, accessibility, security, and build matrix. Update the SDK and adapter
+README files, API contract, test report, bug log, flaky log, and PR checklist.
+Anything requiring iOS, macOS/Xcode, or a physical device unavailable in the
+environment must remain explicitly `UNVERIFIED`, never silently passed.
+
+### Implementation order
+
+1. Extract the Android SDK public Android module and WebView controller.
+2. Replace demo routing/UI ownership with the SDK and preserve host callbacks.
+3. Add security, lifecycle, accessibility, teardown, and golden tests.
+4. Add Android benchmark/stress/memory harnesses and record honest evidence.
+5. Implement React Native, Flutter, and Capacitor Android bridges.
+6. Convert example apps to bridge consumers and run the full matrix.

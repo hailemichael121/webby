@@ -2,20 +2,18 @@ package com.webby.phase0
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.webkit.CookieManager
-import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.webby.core.PolicyDecision
+import com.webby.sdk.android.WebbyNavigationDelegate
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -53,6 +51,7 @@ class BrowserPanel(
     private val content: View
     private val backButton: ImageButton
     private val domainView: TextView
+    private val timerView: TextView
     private val minimizeButton: ImageButton
     private val closeButton: ImageButton
     private val progressBar: ProgressBar
@@ -73,6 +72,7 @@ class BrowserPanel(
         content = findViewById(R.id.browser_content)
         backButton = findViewById(R.id.browser_back)
         domainView = findViewById(R.id.browser_domain)
+        timerView = findViewById(R.id.browser_timer)
         minimizeButton = findViewById(R.id.browser_compact)
         closeButton = findViewById(R.id.browser_close)
         progressBar = findViewById(R.id.browser_progress)
@@ -117,67 +117,38 @@ class BrowserPanel(
             }
         }
 
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest,
-            ): Boolean {
-                return routeNavigation(request.url.toString(), request.isForMainFrame)
-            }
-
-            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                val safeUrl = url ?: return
+        webView.webViewClient = WebbyNavigationDelegate(
+            policy = PrototypeRouter.policyEngine(),
+            handoff = { decision, isMainFrame ->
+                if (isMainFrame && decision.normalizedUrl != null) {
+                    callbacks.onExternalNavigation(toRouteDecision(decision))
+                }
+            },
+            blocked = { decision, isMainFrame ->
+                callbacks.onBlockedNavigation(toRouteDecision(decision), isMainFrame)
+            },
+            pageError = { url, ssl ->
+                val failure = if (ssl) PageFailure.SSL else PageFailure.GENERIC
+                showPageError(failure, url)
+                callbacks.onPageFailed(url, failure)
+            },
+            pageStarted = { safeUrl ->
                 lastKnownUrl = safeUrl
                 hideError()
                 updateAddress(safeUrl)
                 updateBackState()
                 callbacks.onPageStarted(safeUrl)
-            }
-
-            override fun onPageFinished(view: WebView, url: String?) {
+            },
+            pageFinished = { safeUrl ->
                 updateBackState()
-                val safeUrl = url ?: lastKnownUrl ?: return
                 lastKnownUrl = safeUrl
                 updateAddress(safeUrl)
                 if (!errorVisible) {
                     hideProgress()
                     callbacks.onPageFinished(safeUrl)
                 }
-            }
-
-            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-                lastKnownUrl = url ?: lastKnownUrl
-                updateBackState()
-            }
-
-            override fun onReceivedError(
-                view: WebView,
-                request: WebResourceRequest,
-                error: WebResourceError,
-            ) {
-                if (!request.isForMainFrame) return
-                val failure = when (error.errorCode) {
-                    ERROR_HOST_LOOKUP,
-                    ERROR_CONNECT,
-                    ERROR_TIMEOUT,
-                    -> PageFailure.OFFLINE
-                    else -> PageFailure.GENERIC
-                }
-                showPageError(failure, request.url.toString())
-                callbacks.onPageFailed(request.url.toString(), failure)
-            }
-
-            override fun onReceivedSslError(
-                view: WebView,
-                handler: SslErrorHandler,
-                error: android.net.http.SslError,
-            ) {
-                handler.cancel()
-                val url = lastKnownUrl ?: error.url ?: ""
-                showPageError(PageFailure.SSL, url)
-                callbacks.onPageFailed(url, PageFailure.SSL)
-            }
-        }
+            },
+        )
     }
 
     private fun wireChrome() {
@@ -189,6 +160,16 @@ class BrowserPanel(
             if (url != null) callbacks.onRetryRequested(url)
         }
         errorCloseButton.setOnClickListener { callbacks.onCloseRequested() }
+    }
+
+    fun setTimer(label: String, description: String, completed: Boolean) {
+        timerView.text = label
+        timerView.contentDescription = description
+        timerView.setTextColor(
+            context.getColor(
+                if (completed) R.color.webby_accent else R.color.webby_text_secondary,
+            ),
+        )
     }
 
     fun load(url: String) {
@@ -259,24 +240,17 @@ class BrowserPanel(
         webView.destroy()
     }
 
-    private fun routeNavigation(url: String, isMainFrame: Boolean): Boolean {
-        val decision = PrototypeRouter.evaluate(url)
-        Log.i(
-            Phase0Log.TAG,
-            "navigation action=${decision.action} mainFrame=$isMainFrame reason=${decision.reason}",
-        )
-        return when (decision.action) {
-            RouteAction.IN_APP -> false
-            RouteAction.BLOCKED, RouteAction.ASK -> {
-                callbacks.onBlockedNavigation(decision, isMainFrame)
-                true
-            }
-            RouteAction.EXTERNAL, RouteAction.SYSTEM_AUTH -> {
-                if (isMainFrame) callbacks.onExternalNavigation(decision)
-                true
-            }
-        }
-    }
+    private fun toRouteDecision(decision: PolicyDecision): RouteDecision = RouteDecision(
+        action = when (decision.action) {
+            com.webby.core.WebbyAction.IN_APP -> RouteAction.IN_APP
+            com.webby.core.WebbyAction.BLOCK -> RouteAction.BLOCKED
+            com.webby.core.WebbyAction.EXTERNAL -> RouteAction.EXTERNAL
+            com.webby.core.WebbyAction.ASK -> RouteAction.ASK
+            com.webby.core.WebbyAction.SYSTEM_AUTH -> RouteAction.SYSTEM_AUTH
+        },
+        normalizedUrl = decision.normalizedUrl,
+        reason = decision.reason.wire,
+    )
 
     private fun showPageError(failure: PageFailure, url: String) {
         failedUrl = url

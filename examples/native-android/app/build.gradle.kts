@@ -63,6 +63,8 @@ kotlin {
 
 dependencies {
     implementation(project(":webby-core"))
+    implementation(project(":webby-runtime"))
+    implementation(project(":webby-android"))
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.activity:activity-ktx:1.11.0")
 

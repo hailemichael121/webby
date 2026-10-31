@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
         sessionLabel = findViewById(R.id.host_session_label)
         val stateLabel = findViewById<TextView>(R.id.state_label)
 
+        val config = DemoConfig.load(this)
+        PrototypeRouter.configure(config)
+
         val links = listOf(
             HostLink(
                 getString(R.string.link_allowed_title),
@@ -96,6 +99,7 @@ class MainActivity : ComponentActivity() {
             stateLabel = stateLabel,
             sessionLabel = sessionLabel,
             hostLifecycle = hostLifecycle,
+            timerConfig = PrototypeRouter.timerConfig(),
         )
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->

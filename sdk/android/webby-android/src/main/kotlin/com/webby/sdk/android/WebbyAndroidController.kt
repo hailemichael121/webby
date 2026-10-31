@@ -14,6 +14,7 @@ import com.webby.core.PolicyDecision
 import com.webby.core.PolicyEngine
 import com.webby.core.WebbyAction
 import com.webby.sdk.config.GadgetCorner
+import com.webby.sdk.config.GadgetConfig
 import com.webby.sdk.config.TimerConfig
 import com.webby.sdk.SessionTimer
 import com.webby.sdk.WebbyClock
@@ -35,6 +36,7 @@ class WebbyAndroidController(
     private val host: WebbyAndroidHost,
     private var policy: PolicyEngine,
     private var timerConfig: TimerConfig = TimerConfig(),
+    private var gadgetConfig: GadgetConfig = GadgetConfig(),
     private val clock: WebbyClock = SystemWebbyClock,
     private val callbacks: Callbacks = Callbacks.NONE,
 ) {
@@ -95,12 +97,17 @@ class WebbyAndroidController(
     fun timerConfigSnapshot(): TimerConfig = timerConfig
 
     /** Replaces local configuration before the next session is opened. */
-    fun configure(policy: PolicyEngine, timerConfig: TimerConfig) {
+    fun configure(
+        policy: PolicyEngine,
+        timerConfig: TimerConfig,
+        gadgetConfig: GadgetConfig = this.gadgetConfig,
+    ) {
         check(state == WebbyAndroidSessionState.IDLE) {
             "Webby configuration can only change while idle"
         }
         this.policy = policy
         this.timerConfig = timerConfig
+        this.gadgetConfig = gadgetConfig
     }
 
     /** Evaluates and opens an allowed URL inside the host hierarchy. */
@@ -278,7 +285,9 @@ class WebbyAndroidController(
         )
         webView = browser
         browser.setOnTouchListener { view, event ->
-            if (state != WebbyAndroidSessionState.COMPACT) return@setOnTouchListener false
+            if (state != WebbyAndroidSessionState.COMPACT || !gadgetConfig.draggable) {
+                return@setOnTouchListener false
+            }
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     view.tag = floatArrayOf(event.rawX, event.rawY, view.translationX, view.translationY)
@@ -328,9 +337,13 @@ class WebbyAndroidController(
 
     private fun applyCompactLayout() {
         val browser = webView ?: return
-        val width = dp(COMPACT_WIDTH_DP)
+        val rootWidth = host.root.width
+        val width = (rootWidth * gadgetConfig.visiblePortion)
+            .roundToInt()
+            .coerceIn(dp(MIN_COMPACT_WIDTH_DP), dp(MAX_COMPACT_WIDTH_DP))
         val height = dp(COMPACT_HEIGHT_DP)
         browser.layoutParams = android.view.ViewGroup.LayoutParams(width, height)
+        browser.rotation = gadgetConfig.tiltDegrees.toFloat().coerceIn(0f, MAX_TILT_DEGREES)
         browser.post { snapCompactCorner() }
         browser.requestLayout()
     }
@@ -345,6 +358,7 @@ class WebbyAndroidController(
         corner = if (useTop && useRight) GadgetCorner.TOP_RIGHT else GadgetCorner.BOTTOM_RIGHT
         browser.translationX = maxX.toFloat()
         browser.translationY = if (useTop) 0f else maxY.toFloat()
+        browser.rotation = gadgetConfig.tiltDegrees.toFloat().coerceIn(0f, MAX_TILT_DEGREES)
         host.onGadgetPositionChanged(corner)
         publish()
     }
@@ -364,8 +378,10 @@ class WebbyAndroidController(
 
     private companion object {
         const val TIMER_TICK_MILLIS = 250L
-        const val COMPACT_WIDTH_DP = 160
+        const val MIN_COMPACT_WIDTH_DP = 64
+        const val MAX_COMPACT_WIDTH_DP = 320
         const val COMPACT_HEIGHT_DP = 96
+        const val MAX_TILT_DEGREES = 12f
         const val TAP_SLOP_PX = 12f
     }
 }
