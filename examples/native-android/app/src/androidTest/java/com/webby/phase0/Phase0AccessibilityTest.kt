@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.webby.phase0.debug.Phase0DebugHooks
+import com.webby.sdk.android.R as WebbyR
 import org.hamcrest.Matchers.anything
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -55,22 +56,28 @@ class Phase0AccessibilityTest {
             .perform(click())
         awaitTransition("expanded")
 
-        onView(withId(R.id.browser_back)).check(matches(withContentDescription(R.string.browser_back)))
-        onView(withId(R.id.browser_compact)).check(matches(withContentDescription(R.string.browser_minimize)))
-        onView(withId(R.id.browser_close)).check(matches(withContentDescription(R.string.browser_close)))
+        onView(withId(WebbyR.id.browser_back)).check(matches(withContentDescription(WebbyR.string.browser_back)))
+        onView(withId(WebbyR.id.browser_share)).check(matches(isDisplayed()))
+        onView(withId(WebbyR.id.browser_share)).check(matches(withContentDescription(WebbyR.string.browser_share)))
+        onView(withId(WebbyR.id.browser_open_external)).check(matches(isDisplayed()))
+        onView(withId(WebbyR.id.browser_open_external)).check(matches(withContentDescription(WebbyR.string.browser_open_external)))
+        onView(withId(WebbyR.id.browser_compact)).check(matches(withContentDescription(WebbyR.string.browser_minimize)))
+        onView(withId(WebbyR.id.browser_close)).check(matches(withContentDescription(WebbyR.string.browser_close)))
         assertTouchTargets(
-            R.id.browser_back,
-            R.id.browser_compact,
-            R.id.browser_close,
+            WebbyR.id.browser_back,
+            WebbyR.id.browser_share,
+            WebbyR.id.browser_open_external,
+            WebbyR.id.browser_compact,
+            WebbyR.id.browser_close,
         )
 
-        onView(withId(R.id.browser_compact)).perform(click())
+        onView(withId(WebbyR.id.browser_compact)).perform(click())
         awaitTransition("compact")
-        onView(withId(R.id.compact_expand)).check(matches(withContentDescription(R.string.compact_expand)))
-        onView(withId(R.id.compact_close)).check(matches(withContentDescription(R.string.compact_close)))
-        assertTouchTargets(R.id.compact_expand, R.id.compact_close)
+        onView(withId(WebbyR.id.compact_expand)).check(matches(withContentDescription(WebbyR.string.compact_expand)))
+        onView(withId(WebbyR.id.compact_close)).check(matches(withContentDescription(WebbyR.string.compact_close)))
+        assertTouchTargets(WebbyR.id.compact_expand, WebbyR.id.compact_close)
 
-        onView(withId(R.id.compact_close)).perform(click())
+        onView(withId(WebbyR.id.compact_close)).perform(click())
         awaitTransition("idle")
     }
 
@@ -84,10 +91,10 @@ class Phase0AccessibilityTest {
             .atPosition(0)
             .perform(click())
         awaitTransition("error")
-        onView(withId(R.id.browser_error)).check(matches(isDisplayed()))
-        assertTouchTargets(R.id.browser_retry, R.id.browser_error_close)
+        onView(withId(WebbyR.id.browser_error)).check(matches(isDisplayed()))
+        assertTouchTargets(WebbyR.id.browser_retry, WebbyR.id.browser_error_close)
 
-        onView(withId(R.id.browser_error_close)).perform(click())
+        onView(withId(WebbyR.id.browser_error_close)).perform(click())
         awaitTransition("idle")
     }
 

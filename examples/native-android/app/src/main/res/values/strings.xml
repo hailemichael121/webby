@@ -55,6 +55,7 @@
 
     <string name="external_unavailable">No app handled that link.</string>
     <string name="external_handoff">Link handed to the system.</string>
+    <string name="host_share_chooser">Share page</string>
     <string name="host_restore_format">Host restored: row %1$d, offset %2$d px</string>
     <string name="host_session_format">Last session: %1$s · %2$d/%3$d s</string>
     <string name="timer_initial">0:00</string>

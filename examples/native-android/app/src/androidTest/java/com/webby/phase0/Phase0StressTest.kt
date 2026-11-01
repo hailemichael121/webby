@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.webby.phase0.debug.Phase0DebugHooks
+import com.webby.sdk.android.R as WebbyR
 import org.hamcrest.Matchers.anything
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,12 +55,12 @@ class Phase0StressTest {
         val total = cycles
         repeat(total) { cycle ->
             step("expanded", cycle) { openFirstLink() }
-            step("compact", cycle) { onView(withId(R.id.browser_compact)).perform(click()) }
-            onView(withId(R.id.compact_pill)).check(matches(isDisplayed()))
-            step("expanded", cycle) { onView(withId(R.id.compact_pill)).perform(click()) }
-            onView(withId(R.id.browser_toolbar)).check(matches(isDisplayed()))
-            step("compact", cycle) { onView(withId(R.id.browser_compact)).perform(click()) }
-            step("idle", cycle) { onView(withId(R.id.compact_close)).perform(click()) }
+            step("compact", cycle) { onView(withId(WebbyR.id.browser_compact)).perform(click()) }
+            onView(withId(WebbyR.id.compact_pill)).check(matches(isDisplayed()))
+            step("expanded", cycle) { onView(withId(WebbyR.id.compact_pill)).perform(click()) }
+            onView(withId(WebbyR.id.browser_toolbar)).check(matches(isDisplayed()))
+            step("compact", cycle) { onView(withId(WebbyR.id.browser_compact)).perform(click()) }
+            step("idle", cycle) { onView(withId(WebbyR.id.compact_close)).perform(click()) }
             onView(withId(R.id.host_list)).check(matches(isDisplayed()))
         }
 

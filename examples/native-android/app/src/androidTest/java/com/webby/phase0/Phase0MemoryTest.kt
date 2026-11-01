@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.webby.phase0.debug.Phase0DebugHooks
+import com.webby.sdk.android.R as WebbyR
 import org.hamcrest.Matchers.anything
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -82,12 +83,12 @@ class Phase0MemoryTest {
                 .atPosition(0)
                 .perform(click())
         }
-        onView(withId(R.id.browser_toolbar)).check(matches(isDisplayed()))
+        onView(withId(WebbyR.id.browser_toolbar)).check(matches(isDisplayed()))
 
-        step("compact", cycle) { onView(withId(R.id.browser_compact)).perform(click()) }
-        step("expanded", cycle) { onView(withId(R.id.compact_pill)).perform(click()) }
-        step("compact", cycle) { onView(withId(R.id.browser_compact)).perform(click()) }
-        step("idle", cycle) { onView(withId(R.id.compact_close)).perform(click()) }
+        step("compact", cycle) { onView(withId(WebbyR.id.browser_compact)).perform(click()) }
+        step("expanded", cycle) { onView(withId(WebbyR.id.compact_pill)).perform(click()) }
+        step("compact", cycle) { onView(withId(WebbyR.id.browser_compact)).perform(click()) }
+        step("idle", cycle) { onView(withId(WebbyR.id.compact_close)).perform(click()) }
 
         onView(withId(R.id.host_list)).check(matches(isDisplayed()))
         Phase0DebugHooks.clearLog()
