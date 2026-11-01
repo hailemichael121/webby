@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
   <title id="title">Webby mark</title>
+  <rect width="512" height="512" fill="#FFFFFF"/>
   <g transform="translate(54 77.5)">
   <defs>
     <clipPath id="windowClip"><path d="M64 0 H298 C333.3 0 362 28.7 362 64 V282 C362 317.3 333.3 346 298 346 H74 C33.1 346 0 312.9 0 272 V64 C0 28.7 28.7 0 64 0 Z"/></clipPath>
