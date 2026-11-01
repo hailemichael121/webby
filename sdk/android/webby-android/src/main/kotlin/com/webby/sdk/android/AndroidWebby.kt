@@ -3,6 +3,7 @@ package com.webby.sdk.android
 import android.content.Context
 import com.webby.core.PolicyDecision
 import com.webby.core.WebbyAction
+import com.webby.core.WebbyErrorCode
 import com.webby.sdk.Webby
 import com.webby.sdk.WebbyAuthReturnEvent
 import com.webby.sdk.WebbyBlockedEvent
@@ -40,21 +41,27 @@ import java.util.UUID
  */
 class AndroidWebby(
     context: Context,
-    host: WebbyAndroidHost,
+    private val host: WebbyAndroidHost,
     config: WebbyConfig,
     clock: WebbyClock,
+    pageLoadInterceptor: WebbyPageLoadInterceptor? = null,
 ) : Webby {
     private val eventBus = WebbyEventBus(clock)
     private val authListeners = mutableListOf<(WebbyAuthReturnEvent) -> Unit>()
     private val completedSessions = mutableSetOf<String>()
     private val lock = Any()
     private val controller = WebbyAndroidController(
-        context = context.applicationContext,
+        context = context,
         host = host,
         policy = com.webby.core.PolicyEngine(config.toPolicyConfig()),
         timerConfig = config.timer,
+        toolbarConfig = config.toolbar,
+        gadgetConfig = config.gadget,
+        errorsConfig = config.errors,
+        sessionConfig = config.session,
         clock = clock,
         callbacks = ControllerCallbacks(),
+        pageLoadInterceptor = pageLoadInterceptor,
     )
 
     private var initialized = false
@@ -76,7 +83,10 @@ class AndroidWebby(
         controller.configure(
             policy = com.webby.core.PolicyEngine(config.toPolicyConfig()),
             timerConfig = config.timer,
+            toolbarConfig = config.toolbar,
             gadgetConfig = config.gadget,
+            errorsConfig = config.errors,
+            sessionConfig = config.session,
         )
     }
 
@@ -84,9 +94,43 @@ class AndroidWebby(
         url: String,
         options: WebbyOpenOptions?,
     ): WebbySessionResult {
-        check(initialized) { "Webby.init() must complete before open()" }
+        val sessionId = UUID.randomUUID().toString()
+        if (!initialized) {
+            emitError(
+                null,
+                WebbyErrorCode.NAVIGATION_FAILED,
+                "Webby.init() must complete before open().",
+            )
+            return unavailableResult(sessionId, url)
+        }
         return suspendCoroutine { continuation ->
-            val sessionId = UUID.randomUUID().toString()
+            if (controller.snapshot().state != WebbyAndroidSessionState.IDLE) {
+                emitError(
+                    null,
+                    WebbyErrorCode.SESSION_CLOSED,
+                    "A Webby session is already open.",
+                )
+                continuation.resume(unavailableResult(sessionId, url))
+                return@suspendCoroutine
+            }
+            val accepted = synchronized(lock) {
+                if (pendingOpen != null) {
+                    false
+                } else {
+                    pendingSessionId = sessionId
+                    pendingOpen = continuation
+                    true
+                }
+            }
+            if (!accepted) {
+                emitError(
+                    null,
+                    WebbyErrorCode.SESSION_CLOSED,
+                    "A Webby session is already open.",
+                )
+                continuation.resume(unavailableResult(sessionId, url))
+                return@suspendCoroutine
+            }
             val decision = controller.open(
                 rawUrl = url,
                 requestedSessionId = sessionId,
@@ -99,43 +143,50 @@ class AndroidWebby(
                     )
                 },
             )
+            if (decision == null) {
+                if (takePending(continuation) != null) {
+                    emitError(
+                        null,
+                        WebbyErrorCode.SESSION_CLOSED,
+                        "A Webby session is already open.",
+                    )
+                    continuation.resume(unavailableResult(sessionId, url))
+                }
+                return@suspendCoroutine
+            }
             val normalized = decision.normalizedUrl ?: url
             when (decision.action) {
                 WebbyAction.IN_APP -> {
-                    synchronized(lock) {
-                        check(pendingOpen == null) { "only one Webby session may be open" }
-                        pendingOpen = continuation
-                        pendingSessionId = sessionId
-                    }
-                    emitOpened(sessionId, normalized)
+                    if (isPending(continuation)) emitOpened(sessionId, normalized)
                 }
-                WebbyAction.EXTERNAL -> continuation.resume(
-                    WebbySessionResult.handoff(
-                        sessionId,
-                        normalized,
-                        WebbyCloseReason.HANDED_OFF_EXTERNAL,
-                    ),
-                )
-                WebbyAction.SYSTEM_AUTH -> continuation.resume(
-                    WebbySessionResult.handoff(
-                        sessionId,
-                        normalized,
-                        WebbyCloseReason.HANDED_OFF_AUTH,
-                    ),
-                )
-                WebbyAction.BLOCK,
-                WebbyAction.ASK,
-                -> continuation.resume(
-                    WebbySessionResult(
-                        sessionId = sessionId,
-                        url = normalized,
-                        secondsSpent = 0,
-                        secondsRequired = 0,
-                        completed = false,
-                        leftEarly = false,
-                        reason = WebbyCloseReason.BLOCKED,
-                    ),
-                )
+                WebbyAction.EXTERNAL -> {
+                    if (takePending(continuation) != null) {
+                        continuation.resume(
+                            WebbySessionResult.handoff(
+                                sessionId,
+                                normalized,
+                                WebbyCloseReason.HANDED_OFF_EXTERNAL,
+                            ),
+                        )
+                    }
+                }
+                WebbyAction.SYSTEM_AUTH -> {
+                    if (takePending(continuation) != null) {
+                        continuation.resume(
+                            WebbySessionResult.handoff(
+                                sessionId,
+                                normalized,
+                                WebbyCloseReason.HANDED_OFF_AUTH,
+                            ),
+                        )
+                    }
+                }
+                WebbyAction.BLOCK -> {
+                    if (takePending(continuation) != null) {
+                        continuation.resume(blockedResult(sessionId, normalized))
+                    }
+                }
+                WebbyAction.ASK -> Unit
             }
         }
     }
@@ -166,8 +217,17 @@ class AndroidWebby(
     /** Forwards the host activity leaving the foreground to the WebView. */
     fun onHostPause() = controller.onPause()
 
+    /** Forwards host configuration changes to the browser surface. */
+    fun onHostConfigurationChanged() = controller.onConfigurationChanged()
+
+    /** Applies host window insets to the SDK-owned browser surface. */
+    fun setHostInsets(insets: WebbyWindowInsets) = controller.setInsets(insets)
+
+    /** Handles the host back gesture; returns false only when Webby is idle. */
+    fun onBackPressed(): Boolean = controller.handleBackPressed()
+
     /** Synchronously tears down the browser when the host is permanently destroyed. */
-    fun onHostDestroy() = controller.close()
+    fun onHostDestroy() = controller.destroy()
 
     override fun <E : WebbyEvent> on(
         eventClass: KClass<E>,
@@ -193,8 +253,13 @@ class AndroidWebby(
         override fun onStateChanged(snapshot: WebbyAndroidSessionSnapshot) = Unit
 
         override fun onNavigationHandoff(decision: PolicyDecision, isMainFrame: Boolean) {
-            if (isMainFrame && decision.action == WebbyAction.SYSTEM_AUTH) {
-                emitError(null, "AUTH_HANDOFF_PENDING", "Authentication was handed off to the system.")
+            if (!isMainFrame) return
+            if (decision.action == WebbyAction.SYSTEM_AUTH) {
+                emitError(
+                    pendingSessionId,
+                    WebbyErrorCode.REQUIRES_SYSTEM_AUTH,
+                    "Sign-in must continue outside the embedded browser.",
+                )
             }
         }
 
@@ -213,6 +278,28 @@ class AndroidWebby(
             )
         }
 
+        override fun onAskResolved(decision: PolicyDecision, approved: Boolean) {
+            val pending = synchronized(lock) {
+                val continuation = pendingOpen ?: return
+                val id = pendingSessionId ?: return
+                pendingOpen = null
+                pendingSessionId = null
+                continuation to id
+            }
+            val (continuation, id) = pending
+            val normalized = decision.normalizedUrl ?: controller.snapshot().url.orEmpty()
+            val result = if (approved) {
+                WebbySessionResult.handoff(
+                    id,
+                    normalized,
+                    WebbyCloseReason.HANDED_OFF_EXTERNAL,
+                )
+            } else {
+                blockedResult(id, normalized)
+            }
+            continuation.resume(result)
+        }
+
         override fun onNavigationCompleted(url: String, isMainFrame: Boolean) {
             if (!isMainFrame) return
             val id = pendingSessionId ?: return
@@ -220,8 +307,15 @@ class AndroidWebby(
         }
 
         override fun onPageError(url: String, ssl: Boolean) {
-            emitError(pendingSessionId, if (ssl) "SSL_ERROR" else "PAGE_ERROR", "The page could not be loaded.")
-            controller.close(WebbyCloseReason.ERROR)
+            emitError(
+                pendingSessionId,
+                if (ssl) WebbyErrorCode.SSL_ERROR else WebbyErrorCode.NAVIGATION_FAILED,
+                if (ssl) {
+                    "A secure connection could not be established."
+                } else {
+                    "The page could not be loaded."
+                },
+            )
         }
 
         override fun onTimerTick(sessionId: String, snapshot: com.webby.sdk.SessionTimerSnapshot) {
@@ -266,16 +360,51 @@ class AndroidWebby(
         eventBus.emit(WebbyOpenedEvent(sessionId, url, now()))
     }
 
-    private fun emitError(sessionId: String?, code: String, message: String) {
-        // The shared error enum is intentionally stable; unknown platform
-        // failures use the generic navigation error code.
+    private fun emitError(sessionId: String?, code: WebbyErrorCode, message: String) {
         eventBus.emit(
             WebbyErrorEvent(
                 sessionId = sessionId,
-                code = com.webby.core.WebbyErrorCode.NAVIGATION_FAILED,
+                code = code,
                 message = message,
                 timestamp = now(),
             ),
+        )
+    }
+
+    private fun isPending(continuation: Continuation<WebbySessionResult>): Boolean =
+        synchronized(lock) { pendingOpen === continuation }
+
+    private fun takePending(continuation: Continuation<WebbySessionResult>): String? {
+        return synchronized(lock) {
+            if (pendingOpen !== continuation) return null
+            pendingOpen = null
+            val id = pendingSessionId
+            pendingSessionId = null
+            id
+        }
+    }
+
+    private fun blockedResult(sessionId: String, url: String): WebbySessionResult {
+        return WebbySessionResult(
+            sessionId = sessionId,
+            url = url,
+            secondsSpent = 0,
+            secondsRequired = 0,
+            completed = false,
+            leftEarly = false,
+            reason = WebbyCloseReason.BLOCKED,
+        )
+    }
+
+    private fun unavailableResult(sessionId: String, url: String): WebbySessionResult {
+        return WebbySessionResult(
+            sessionId = sessionId,
+            url = url,
+            secondsSpent = 0,
+            secondsRequired = 0,
+            completed = false,
+            leftEarly = false,
+            reason = WebbyCloseReason.ERROR,
         )
     }
 

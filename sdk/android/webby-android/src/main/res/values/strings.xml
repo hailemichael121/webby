@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_share">Share page</string>
+    <string name="browser_open_external">Open in another app</string>
+    <string name="browser_minimize">Make browser compact</string>
+    <string name="browser_close">Close Webby</string>
+    <string name="browser_url_description">Secure address: %1$s</string>
+    <string name="browser_domain_fallback">example.com</string>
+    <string name="browser_error_title">Couldn\'t load this page</string>
+    <string name="browser_error_message">The page is unavailable. Check the connection and try again.</string>
+    <string name="browser_offline_title">Couldn\'t reach this page</string>
+    <string name="browser_offline_message">Check your connection and try again.</string>
+    <string name="browser_ssl_title">Secure connection failed</string>
+    <string name="browser_ssl_message">Webby closed the connection because the page\'s certificate could not be verified.</string>
+    <string name="browser_retry">Retry</string>
+    <string name="browser_close_button">Close</string>
+
+    <string name="blocked_title">This link isn\'t available in this app.</string>
+    <string name="blocked_message">Webby blocked this destination before it loaded. Native policy now uses the shared fixture-tested rules engine.</string>
+    <string name="blocked_go_back">Go back</string>
+    <string name="ask_title">Open this link outside Webby?</string>
+    <string name="ask_message">%1$s isn\'t allowlisted for the in-app browser.</string>
+    <string name="ask_open">Open outside</string>
+    <string name="ask_cancel">Cancel</string>
+
+    <string name="webby_gadget_title">Webby</string>
+    <string name="gadget_description_format">Host app at the %1$s corner. Tap to restore the app. Drag to move it.</string>
+    <string name="gadget_corner_bottom">bottom</string>
+    <string name="gadget_corner_top">top</string>
+    <string name="gadget_action_move">Move app to other corner</string>
+
+    <string name="compact_expand">Expand Webby</string>
+    <string name="compact_close">Close Webby</string>
+    <string name="compact_compact_label">Compact browser</string>
+    <string name="compact_domain">example.com</string>
+
+    <string name="external_unavailable">No app handled that link.</string>
+    <string name="external_handoff">Link handed to the system.</string>
+    <string name="timer_initial">0:00</string>
+    <string name="timer_format">%1$d:%2$02d</string>
+    <string name="timer_description">Time in Webby: %1$d of %2$d seconds</string>
+</resources>

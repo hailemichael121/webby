@@ -1,6 +1,6 @@
 # Webby SDK — Android
 
-**Status:** Phase 1B foundation in progress. The pure Kotlin `webby-core` policy engine and the pure JVM `webby-runtime` config/timer/event/result layer are implemented and integrated into `examples/native-android`. The Android library module now contains the reusable `WebbyNavigationDelegate` security boundary, but the public `Webby` session/controller and production UI extraction remain unfinished.
+**Status:** Phase 1B in progress. The pure Kotlin `webby-core` policy engine, the pure JVM `webby-runtime` config/timer/event/result layer, and the Android `webby-android` facade/controller/UI are implemented and integrated into `examples/native-android`. Toolbar/error/gadget configuration is active; `errors.mode=system`, goldens, process-death behavior, true host-app/per-domain isolation, and physical-device performance remain unfinished.
 
 ## Implemented in `webby-core`
 
@@ -20,7 +20,7 @@
 - Injectable monotonic `SessionTimer` with qualifying-state pause/resume, exactly-once completion, and no drift.
 - Typed `WebbyEvent`/`WebbyEventName` bus with isolated listener failures and unsubscribe handles.
 - `WebbyCloseReason` and `WebbySessionResult` factories with handoff invariants.
-- Public `Webby` interface contract. It is a design contract only until the Android implementation lands.
+- Public `Webby` interface contract with the Android `AndroidWebby` implementation.
 
 The runtime intentionally does **not** implement remote precedence, signed configuration, consent, or local/remote source reporting yet. Those remain Phase 2 work.
 
@@ -28,24 +28,23 @@ Run the JVM suites:
 
 ```bash
 cd sdk/android
-./gradlew :webby-core:test :webby-runtime:test
+./gradlew :webby-core:test :webby-runtime:test :webby-android:testDebugUnitTest
 ```
 
 The same modules are included by `examples/native-android`:
 
 ```bash
 cd examples/native-android
-./gradlew :webby-core:test :webby-runtime:test :app:testDebugUnitTest
+./gradlew :webby-core:test :webby-runtime:test :webby-android:testDebugUnitTest :app:testDebugUnitTest
 ```
 
 ## Not implemented yet
 
-- Public `Webby` facade: Android `AndroidWebby` now wires init, suspendable open/close/minimize/expand, typed events/results, and handoff invariants to the lower-level controller. `onAuthReturn` remains a callback seam until an official Android auth-session integration is added.
+- `onAuthReturn`: remains a callback seam until an official Android auth-session integration is added.
 - Remote configuration, effective-value source reporting, signing, rollback, and precedence.
-- Production WebView browser controller and reusable browser UI extracted from the Phase 0 demo.
-- Security integration: redirect enforcement in `shouldOverrideUrlLoading`, certificate failures, downloads, permissions, popup policy, and bridge isolation.
-- Glass UI productionization, gadget behavior, reduced motion, and accessibility.
-- Production instrumentation, physical-device performance evidence, and process-death coverage.
+- `errors.mode=system` (currently falls back to the inline local error surface) and golden/UX evidence.
+- True host-app and per-domain storage isolation. Android WebView cleanup is app-wide.
+- Physical-device performance evidence and process-death coverage.
 
 `AndroidWebbyBridge` is the shared method/event dispatcher for framework
 bindings. React Native, Capacitor, and Flutter native registrations should
@@ -58,16 +57,16 @@ the controller directly.
 `WebbyNavigationDelegate` evaluates every WebView navigation through the
 shared `PolicyEngine`, routes external and system-auth decisions to the host,
 blocks `ask` until explicit host UI decides, and cancels SSL failures. It is a
-security boundary component. `WebbyAndroidController` now owns a host-attached
-WebView lifecycle, explicit state, timer sampling, session close results, and
-teardown. `AndroidWebby` is the public facade over that controller; the demo UI
-remains separate until the production presentation layer is fully extracted.
+security boundary component. `WebbyAndroidController` owns the host-attached
+WebView lifecycle, explicit state, timer sampling, session cleanup, close
+results, and teardown. `AndroidWebby` is the public facade over that controller;
+the SDK owns the browser/gadget UI and the demo is a host.
 
 Build verification:
 
 ```bash
 cd sdk/android
-./gradlew :webby-android:assembleDebug :webby-core:test :webby-runtime:test
+./gradlew :webby-android:assembleDebug :webby-core:test :webby-runtime:test :webby-android:testDebugUnitTest
 ```
 
 The Phase 0/1B demo lives in `examples/native-android`; it is not the production SDK and uses package `com.webby.phase0`. The SDK package is `com.webby.sdk`.

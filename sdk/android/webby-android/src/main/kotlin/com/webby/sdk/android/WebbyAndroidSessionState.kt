@@ -6,6 +6,9 @@ import com.webby.sdk.config.GadgetCorner
 enum class WebbyAndroidSessionState {
     IDLE,
     EVALUATING,
+    BLOCKED,
+    EXTERNAL,
+    OPENING,
     LOADING,
     EXPANDED,
     COMPACT,
