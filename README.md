@@ -10,9 +10,9 @@ Webby is an embeddable in-app browser SDK for mobile applications. A page fills 
 
 ## Status
 
-Android Phase 0 is validated on an emulator for the core floating interaction. Phase 1A shared contracts are implemented in TypeScript. Phase 1B has started: a shared Kotlin URL-policy core passes all 62 cross-platform fixtures and is wired into the native demo. Installable Flutter, Capacitor, and React Native demo shells exercise the bundled mock store and config-driven link policy on Android. These examples validate the integration experience; they are not the production SDK or reusable adapter packages.
+Android Phase 0 is validated on an emulator for the core floating interaction. Phase 1A shared contracts are implemented in TypeScript. Phase 1B is in progress: a shared Kotlin URL-policy core passes all 62 cross-platform fixtures, and the native demo consumes the public `Webby` facade with SDK-owned browser/gadget UI, timer, session cleanup, and config-driven chrome. Installable Flutter, Capacitor, and React Native demo shells exercise the bundled mock store and config-driven link policy on Android. These examples validate the integration experience; they are not the production SDK or reusable adapter packages.
 
-- Current focus: finish the Phase 1B native SDK surface, config validation, WebView controller, timer, and MVP evidence. The policy core is implemented; the public SDK API and browser UI are not.
+- Current focus: close the remaining Phase 1B evidence: `errors.mode=system`, goldens, process death, true host-app isolation, and physical-device performance. The public SDK API and browser UI exist.
 - Phase 0 report: [docs/architecture/phase0-report.md](./docs/architecture/phase0-report.md).
 - Test ledger: [docs/testing/test-report.md](./docs/testing/test-report.md).
 - Physical-device frame rate, battery, and thermal behavior: **UNVERIFIED**. Emulator numbers are not accepted as evidence.

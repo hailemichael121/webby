@@ -1,7 +1,7 @@
 # Webby Test Plan
 
 **Status:** Living plan. Section 0 standard is active; the harness is being built incrementally.
-**Last updated:** 2026-10-22
+**Last updated:** 2026-11-01
 **Authority:** `AGENTS.md` "Testing standard", `docs/SPEC.md` §18, and this plan.
 
 ## 1. Purpose
@@ -24,7 +24,7 @@ Every result is one of:
 | 0 Android | Functional emulator validation, state logs, Phase 0 report, physical frame rate explicitly UNVERIFIED | Functionally verified; JVM and instrumented suites exist; physical evidence still UNVERIFIED |
 | 0 iOS | Same functional, snapshot, lifecycle, and performance evidence on iOS | UNVERIFIED — requires macOS/Xcode |
 | 1A Contracts | Fixture parity, URL parser fuzz/property tests, mandatory auth-policy invariants, schema/config validation | TypeScript and Kotlin fixture parity PASS; local Kotlin config validation PASS; remote precedence/signing not implemented |
-| 1B Android MVP | Unit, instrumented E2E, animation/UX, memory, stress, accessibility, lifecycle, security | In progress; policy, local config, timer/events/results integrated; public SDK/WebView/UI and physical evidence incomplete |
+| 1B Android MVP | Unit, instrumented E2E, animation/UX, memory, stress, accessibility, lifecycle, security | In progress; policy, local config, timer/events/results, Android facade, SDK-owned browser/gadget UI, demo-to-SDK migration, timer hardening, session storage cleanup, and config-driven toolbar/error/gadget behavior exist. True host-app isolation evidence, `errors.mode=system`, goldens, process death, and physical evidence remain |
 | 1C Gallery | Visual regression and accessibility coverage for every state | Not started |
 | 1D Demo store | Adapter contracts, local test sites, redirect/auth/network chaos | Mock store and framework host shells exist; adapter/chaos coverage not implemented |
 | 2 Cloud/dashboard | API contracts, signatures, rollback, precedence, offline fallback, dashboard E2E | Not started |
@@ -96,7 +96,7 @@ The scripts exist. `test-all.sh` remains the intended phase-gate command; its fu
 
 ### 4.3 Timer engine
 
-Implemented in `webby-runtime` and integrated into the native demo. Tests use a fake clock:
+Implemented in `webby-runtime` and integrated into the Android SDK controller and native demo. Tests use a fake clock:
 
 - counts only in qualifying states; pauses on minimize, background, loading, and while not resumed;
 - resumes without double-counting; completion fires exactly once;
@@ -104,7 +104,7 @@ Implemented in `webby-runtime` and integrated into the native demo. Tests use a 
 - results never include page content;
 - external/system-auth handoff returns `completed=false`, zero seconds, and no timer.
 
-Screen-lock/offline-specific pause coverage and long-run soak tests remain `TODO(webby)` before Phase 1B closes. The instrumented timer test verifies completion through the demo.
+Timer modes, background, device-lock, loading, compact, and terminal-state rules now have pure policy tests. An instrumented screen-off/resume test verifies the Android host path. Subsequent-load timer state is tracked by the SDK and covered by policy tests; offline-specific pause evidence and long-run soak tests remain `TODO(webby)` before Phase 1B closes.
 
 ### 4.4 Config and result contracts
 
@@ -137,9 +137,26 @@ Use Espresso and UI Automator, plus Compose testing if Compose is introduced. Ru
 - Espresso accessibility checks; TalkBack descriptions; 48dp touch targets; large font scales 1.3 and 2.0; reduced motion; reduced transparency; high contrast; non-drag alternative.
 - All seven presets in light and dark; contrast assertions including worst-case backdrop for glass.
 
-### 5.4 Session isolation
+### 5.4 Config-driven chrome
 
-`TODO(webby)` Test isolated mode clears cookies and persistent mode retains them, with no host-app sharing. Do not claim isolation beyond the measured platform behavior.
+Implemented and covered by the 14-test smoke suite:
+
+- Toolbar `back`, `forward`, `reload`, `share`, `openExternally`, and `close` visibility follows validated configuration.
+- Share and open-externally delegate to host callbacks; the SDK never launches an Intent.
+- Error overlay copy and optional stable error code follow `errors` configuration; blocked-dialog title/message are configurable.
+- Gadget visible portion, draggable flag, and tilt follow `gadget` configuration; `preferredCorner` is applied at session start.
+
+`errors.mode=system` currently falls back to the inline local error surface. Goldens and reduced-motion variants remain `TODO(webby)`.
+
+### 5.5 Session isolation
+
+Implemented for Android WebView storage:
+
+- `isolated` and `per_domain` sessions clear WebView cookies, web storage, cache, history, form data, and HTTP auth on close.
+- `persistent` sessions with `clearOnClose=false` retain data and record a wall-clock last-used timestamp; `retentionDays` cleanup runs at the next session start.
+- Instrumented smoke tests prove isolated cookie cleanup and persistent cookie retention.
+
+Limitations: Android WebView storage is app-wide, so cleanup also affects host WebViews. `per_domain` falls back to isolated cleanup because Android has no per-domain store. Retention-expiry cleanup cannot clear cache without a WebView. True host-app isolation, per-domain isolation, process death, and hostile-page storage behavior remain `TODO(webby)` and must not be claimed.
 
 ## 6. Animation and transition UX
 
@@ -172,7 +189,7 @@ Detect the display refresh rate; do not assume 60 Hz. Record the device model, A
 
 - Add debug-only LeakCanary; fail if Webby Activity, WebView, gadget bitmap, listener, animator, or coroutine leaks.
 - Run 200 open/minimize/expand/close cycles with forced GC. Record PSS, Java heap, native heap, and graphics memory over time.
-- Initial budget: < 10 MB total growth after 200 cycles; tune only with evidence and a decision-log entry. Phase 0 emulator evidence: +496 kB after 10 warmup + 200 cycles (see test report).
+- Initial budget: < 10 MB total growth after 200 cycles; tune only with evidence and a decision-log entry. Current emulator evidence: +929 kB after 10 warmup + 200 cycles (see test report).
 - Verify WebView destroyed/removed, snapshot recycled, timers/handlers cancelled, listeners unregistered, no thread/job outlives a session.
 - Large page, ten sequential sessions, `onTrimMemory` levels, process death, CPU/battery idle/drag/timer sampling.
 
@@ -250,6 +267,13 @@ Required evidence: JVM policy/runtime tests, Android unit tests, instrumented
 navigation and lifecycle tests, accessibility checks, teardown/leak checks,
 and golden coverage for every user-visible state. No demo-owned security path
 may remain when this gate closes.
+
+Status 2026-11-01: the SDK owns the controller, browser panel, compact pill,
+gadget snapshot, insets, UI state machine, session cleanup, and config-driven
+chrome; the demo is a host. The full 100-test JVM suite and 18-test
+instrumented suite pass, including the 200-cycle emulator memory run after the
+config changes. Golden coverage, process-death evidence, and physical-device
+performance remain open, so Gate A is not closed.
 
 ### Gate B — Android security and lifecycle hardening
 
